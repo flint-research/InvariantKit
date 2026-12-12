@@ -3,16 +3,9 @@
 import re
 
 from .documents import validate
+from .policy import evaluate_policy, selector_counts
 
 STATUSES = ("pass", "fail", "inconclusive", "not_attempted", "error")
-
-
-def _selector_counts(metrics):
-    # Forge includes discarded attempts in selector counts. An early return still counts.
-    return {
-        item["name"]: (item["calls"], item["calls"] - item["reverts"] - item["discards"])
-        for item in metrics.get("selectors", [])
-    }
 
 
 def _compare(previous, current):
@@ -29,9 +22,9 @@ def _compare(previous, current):
     before = previous.get("metrics", {})
     after = current.get("metrics", {})
     regressions += [f"fewer_{key}" for key in ("runs", "calls") if after.get(key, 0) < before.get(key, 0)]
-    observed = _selector_counts(after)
+    observed = selector_counts(after)
     lost = []
-    for name, (calls, returns) in _selector_counts(before).items():
+    for name, (calls, returns) in selector_counts(before).items():
         new_calls, new_returns = observed.get(name, (0, 0))
         if (calls and not new_calls) or (returns and not new_returns):
             lost.append(name)
@@ -45,7 +38,7 @@ def _counts(row):
     return {key: metrics[key] for key in ("runs", "calls", "reverts") if key in metrics}
 
 
-def summarize(report, baseline=None):
+def summarize(report, baseline=None, policy=None):
     validate("result", report)
     current = {row["id"]: row for row in report["results"]}
     previous = {}
@@ -53,9 +46,10 @@ def summarize(report, baseline=None):
         validate("result", baseline)
         previous = {row["id"]: row for row in baseline["results"]}
 
+    violations = evaluate_policy(current, policy) if policy is not None else {}
     counts = dict.fromkeys(STATUSES, 0)
     results = []
-    for identifier in sorted(current.keys() | previous.keys()):
+    for identifier in sorted(current.keys() | previous.keys() | violations.keys()):
         row = current.get(identifier)
         old = previous.get(identifier)
         item = {"id": identifier, "status": None, "reason": None, "metrics": {}, "regressions": []}
@@ -69,10 +63,29 @@ def summarize(report, baseline=None):
                 item["regressions"], lost = _compare(old, row)
                 if lost:
                     item["lost_selectors"] = lost
+        if identifier in violations:
+            item["policy_violations"] = violations[identifier]
         results.append(item)
 
-    ok = counts["pass"] == len(current) and not any(item["regressions"] for item in results)
+    ok = not violations and counts["pass"] == len(current) and not any(item["regressions"] for item in results)
     return {"ok": ok, "counts": counts, "results": results}
+
+
+def _safe_name(name):
+    return re.sub(r"[^a-zA-Z0-9._:/-]", "?", name[-120:])
+
+
+def _describe(issue):
+    rule = issue["rule"]
+    if "minimum" in issue:
+        label = rule.removeprefix("min_")
+        if "selector" in issue:
+            label = f"{_safe_name(issue['selector'])} {label}"
+        return f"{label} {issue['observed']} below {issue['minimum']}"
+    if "maximum" in issue:
+        label = rule.removeprefix("max_").removesuffix("_bps")
+        return f"{label} rate {issue['numerator']}/{issue['denominator']} above {issue['maximum']} bps"
+    return rule.replace("_", " ")
 
 
 def _details(item):
@@ -83,7 +96,7 @@ def _details(item):
         if regression == "lost_selectors":
             lost = item["lost_selectors"]
             # Keep CI output bounded and render only inert characters in Markdown.
-            names = [re.sub(r"[^a-zA-Z0-9._:/-]", "?", name[-120:]) for name in lost[:3]]
+            names = [_safe_name(name) for name in lost[:3]]
             if len(lost) > len(names):
                 names.append(f"+{len(lost) - len(names)} more")
             notes.append("lost selector coverage for " + ", ".join(names))
@@ -92,6 +105,13 @@ def _details(item):
             notes.append(f"{field} down from {item['baseline_metrics'][field]}")
         else:
             notes.append(regression.replace("_", " "))
+    violations = item.get("policy_violations", [])
+    for issue in violations[:3]:
+        detail = _describe(issue)
+        if detail not in notes:
+            notes.append(detail)
+    if len(violations) > 3:
+        notes.append(f"+{len(violations) - 3} more policy violations")
     return ", ".join(notes) or "-"
 
 
@@ -102,6 +122,9 @@ def render_summary(summary, *, markdown=False):
     regressed = sum(bool(item["regressions"]) for item in items)
     if regressed:
         totals += f", {regressed} regressed"
+    rejected = sum("policy_violations" in item for item in items)
+    if rejected:
+        totals += f", {rejected} below policy"
     verdict = "passed" if summary["ok"] else "needs attention"
     heading = f"InvariantKit {verdict} ({totals})"
     columns = ["Property", *(["Previous"] if comparing else []), "Status", "Runs", "Calls", "Reverts", "Details"]

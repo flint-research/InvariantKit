@@ -125,6 +125,13 @@ def validate(kind: str, data) -> None:
         path = ascii(list(error.absolute_path))[:160]
         raise DocumentError(f"invalid {kind} at {path} ({error.validator})")
 
+    if kind == "policy":
+        groups = [data.get("invariant", {}), data.get("fuzz", {}), *data.get("required_properties", {}).values()]
+        for group in groups:
+            if any(type(value) is not int or not name.isprintable() for name, value in group.items()):
+                raise DocumentError("policy requires printable names and integer limits")
+        return
+
     entries = data["definitions" if kind == "definition" else "results"]
     ids = {entry["id"] for entry in entries}
     if len(ids) != len(entries):

@@ -27,8 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     listing = commands.add_parser("list", help="Print the property catalog as JSON")
     listing.add_argument("--definitions", type=Path)
 
-    validation = commands.add_parser("validate", help="Validate a definition catalog or report")
-    validation.add_argument("kind", choices=("definition", "result"))
+    validation = commands.add_parser("validate", help="Validate a catalog, report or coverage policy")
+    validation.add_argument("kind", choices=("definition", "result", "policy"))
     validation.add_argument("file", type=Path)
 
     reporting = commands.add_parser("report", help="Convert a saved Forge JSON result to an InvariantKit report")
@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     summary = commands.add_parser("summary", help="Review a saved report and check for coverage regressions")
     summary.add_argument("report", type=Path)
     summary.add_argument("--baseline", type=Path, help="Compare against a previous InvariantKit report")
+    summary.add_argument("--policy", type=Path, help="Enforce coverage limits and required property IDs")
     summary.add_argument("--format", choices=("text", "markdown", "json"), default="text")
 
     args = parser.parse_args(argv)
@@ -54,7 +55,10 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "summary":
             baseline = read_json(args.baseline) if args.baseline is not None else None
-            result = summarize(read_json(args.report), baseline)
+            policy = read_json(args.policy) if args.policy is not None else None
+            if (args.baseline is not None and baseline is None) or (args.policy is not None and policy is None):
+                raise DocumentError("expected an object for the baseline or policy")
+            result = summarize(read_json(args.report), baseline, policy)
             if args.format == "json":
                 sys.stdout.buffer.write(canonical_json(result))
             else:

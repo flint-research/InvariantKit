@@ -32,6 +32,7 @@ jobs:
           forge fmt --check
           forge fmt --check foundry
           python -m pytest
+          invariantkit validate policy ci/coverage.json
       - name: Run the standalone OpenZeppelin vault campaign
         working-directory: examples/openzeppelin
         env:
@@ -61,7 +62,7 @@ jobs:
           exit "$report_status"
       - name: Summarize campaign evidence
         if: ${{ !cancelled() && steps.report.outputs.ready == 'true' }}
-        run: invariantkit summary out/reports/invariantkit.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+        run: invariantkit summary out/reports/invariantkit.json --policy ci/coverage.json --format markdown >> "$GITHUB_STEP_SUMMARY"
       - name: Check generated bindings against the full suite
         run: |
           invariantkit init out/reports/forge.json --kind invariant --kind fuzz --kind unit > out/reports/catalog.json

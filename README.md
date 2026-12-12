@@ -144,6 +144,41 @@ Use a normalized report from a trusted run with the same profile and selected ID
 
 Reports identify tests by binding. Changes to implementation code, assumptions or coverage thresholds under an unchanged binding still need review.
 
+## Set a coverage policy
+
+Use a [policy file](cli/invariantkit/schemas/policy.schema.json) to enforce a minimum amount of testing even on the first run. For example, save this as `policy.json` for the bundled lending campaign.
+
+```json
+{
+  "schema_version": "1.0",
+  "invariant": {
+    "min_runs": 64,
+    "min_calls": 4096,
+    "max_revert_bps": 50,
+    "max_discard_bps": 100,
+    "min_returns_per_selector": 10
+  },
+  "required_properties": {
+    "lending.liquidation.campaign": {
+      "test/invariant/Liquidation.t.sol:LiquidationHandler.liquidate": 100
+    }
+  }
+}
+```
+
+```sh
+invariantkit validate policy policy.json
+invariantkit summary invariantkit-report.json --policy policy.json
+```
+
+The `invariant` and `fuzz` sections apply to every test of that kind. Fuzz tests support `min_runs`. Under `required_properties`, list each expected ID with `{}` to require its presence or supply exact selector names and minimum return counts. The larger of the per-selector and global minima applies.
+
+A return is a selector call minus reverts and discarded inputs. It can still be an early return. The revert rate uses campaign calls. The discard rate uses all selector attempts, including discarded inputs. Limits are inclusive in basis points (100 bps = 1%). Selector rules require the selector totals to reconcile with campaign calls and reverts.
+
+A policy violation exits 1 and leaves the original Forge outcome visible. JSON output lists every violation. Combine `--policy` with `--baseline` to enforce both. An invalid policy or a rule for a test kind absent from the report exits 2. A missing required property takes precedence and exits 1.
+
+The [repository policy](ci/coverage.json) requires every bundled ID and enforces the CI budget. It intentionally rejects the shorter default profile.
+
 ## Release on GitHub
 
 The workflow checks formatting, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report. A push of a tag matching the package version, such as `v1.1.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)

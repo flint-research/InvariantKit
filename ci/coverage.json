@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "fuzz": {"min_runs": 256},
+  "invariant": {
+    "min_runs": 256,
+    "min_calls": 32768,
+    "max_revert_bps": 0,
+    "max_discard_bps": 0,
+    "min_returns_per_selector": 100
+  },
+  "required_properties": {
+    "access.roles.campaign": {},
+    "accounting.fee-token.campaign": {},
+    "amm.constant-product.campaign": {},
+    "cross-contract.custody.campaign": {},
+    "erc20.allowance.campaign": {},
+    "erc4626.fee-vault.campaign": {},
+    "erc4626.fixed-rate.campaign": {},
+    "lending.debt.campaign": {},
+    "lending.liquidation.campaign": {
+      "test/invariant/Liquidation.t.sol:LiquidationHandler.liquidate": 1000
+    },
+    "oracle.chainlink.updated-at": {},
+    "oracle.freshness.inclusive-age": {},
+    "staking.rewards.campaign": {
+      "test/invariant/Staking.t.sol:StakingHandler.claim": 1000
+    },
+    "upgradeability.erc1967.campaign": {}
+  }
+}

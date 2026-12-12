@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InvariantKit coverage policy",
+  "type": "object",
+  "required": ["schema_version"],
+  "minProperties": 2,
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "fuzz": {
+      "type": "object",
+      "required": ["min_runs"],
+      "additionalProperties": false,
+      "properties": {"min_runs": {"$ref": "#/$defs/count"}}
+    },
+    "invariant": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "min_runs": {"$ref": "#/$defs/count"},
+        "min_calls": {"$ref": "#/$defs/count"},
+        "min_returns_per_selector": {"$ref": "#/$defs/count"},
+        "max_revert_bps": {"$ref": "#/$defs/bps"},
+        "max_discard_bps": {"$ref": "#/$defs/bps"}
+      }
+    },
+    "required_properties": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1024,
+      "propertyNames": {
+        "maxLength": 120,
+        "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?![\\s\\S])"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "maxProperties": 4096,
+        "propertyNames": {"minLength": 1, "maxLength": 512},
+        "additionalProperties": {"$ref": "#/$defs/count"}
+      }
+    }
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615},
+    "bps": {"type": "integer", "minimum": 0, "maximum": 10000}
+  }
+}
