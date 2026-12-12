@@ -34,6 +34,31 @@ Review and commit `catalog.json`. On later runs, reuse that file and skip `init`
 
 Each recorded selector gets a minimum of one call. Use `--no-selectors` to choose the required handlers yourself. Review the generated bindings, add any selectors the run missed, and fill in the protocol assumptions. Forge counts a handler that returns early. Check completed actions in `afterInvariant()` as the [vault campaign](test/invariant/VaultInvariant.t.sol) does.
 
+## Run the vault campaign in your project
+
+[ERC4626Campaign](foundry/ERC4626Campaign.sol) runs deposits, mints, withdrawals, redemptions, caller and round-trip conversion checks, and optional donations. It models actor balances and existing outside shares, checks delegated exits, then redeems all tracked positions after each sequence.
+
+Try the [standalone OpenZeppelin example](examples/openzeppelin/test/LocalVault.t.sol) after installing forge-std at the repository root. It uses a six-decimal asset, nine-decimal shares, unequal starting balances and an existing shareholder.
+
+```sh
+cd examples/openzeppelin
+npm ci --ignore-scripts
+forge test
+```
+
+To adapt the test, install forge-std and use both remappings below in your project. Set `fail_on_revert = true` in your Foundry invariant profile so a failed handler check fails the campaign.
+
+```text
+invariantkit/=lib/invariantkit/src/
+invariantkit-foundry/=lib/invariantkit/foundry/
+```
+
+Inherit `ERC4626Campaign`. Deploy your local vault and fund at least two distinct actors in `setUp()`, then call `_startVaultCampaign` as in the example. Set asset and share caps independently in base units. Set `maxDonation` to zero to disable donations. The harness approves the vault and each delegate on behalf of the local test actors. Keep those actors separate from external holders.
+
+Use this campaign for synchronous vaults with direct custody, retained fees, a common conversion rate rounded down and immediate full redemption. Yield, rebases, external fee recipients and strategy custody need a different accounting model. The [cross-contract campaign](test/invariant/VaultStrategyTreasury.t.sol) shows how to track assets held by a strategy.
+
+If you saved a catalog before this change, the vault handler moved from `test/invariant/VaultHandler.sol` to `foundry/VaultHandler.sol`. Update the selector keys and review a fresh baseline. The test bindings and property IDs are unchanged.
+
 ## Property packs
 
 | Pack | Checks and assumptions | Foundry example |

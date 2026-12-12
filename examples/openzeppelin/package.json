@@ -1,0 +1,7 @@
+{
+  "name": "invariantkit-vault-example",
+  "private": true,
+  "dependencies": {
+    "@openzeppelin/contracts": "5.2.0"
+  }
+}

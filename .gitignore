@@ -9,3 +9,7 @@
 __pycache__/
 /forge.json
 /invariantkit-report.json
+
+/examples/openzeppelin/node_modules/
+/examples/openzeppelin/out/
+/examples/openzeppelin/cache/

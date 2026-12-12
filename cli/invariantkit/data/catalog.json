@@ -237,12 +237,12 @@
         "kind": "invariant",
         "coverage": {
           "required_calls": {
-            "test/invariant/VaultHandler.sol:VaultHandler.checkConversions": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.deposit": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.donate": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.mint": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.redeem": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.withdraw": 1
+            "foundry/VaultHandler.sol:VaultHandler.checkConversions": 1,
+            "foundry/VaultHandler.sol:VaultHandler.deposit": 1,
+            "foundry/VaultHandler.sol:VaultHandler.donate": 1,
+            "foundry/VaultHandler.sol:VaultHandler.mint": 1,
+            "foundry/VaultHandler.sol:VaultHandler.redeem": 1,
+            "foundry/VaultHandler.sol:VaultHandler.withdraw": 1
           },
           "custom_errors": [
             "InsufficientActionCoverage",
@@ -281,11 +281,11 @@
         "kind": "invariant",
         "coverage": {
           "required_calls": {
-            "test/invariant/VaultHandler.sol:VaultHandler.checkConversions": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.deposit": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.mint": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.redeem": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.withdraw": 1
+            "foundry/VaultHandler.sol:VaultHandler.checkConversions": 1,
+            "foundry/VaultHandler.sol:VaultHandler.deposit": 1,
+            "foundry/VaultHandler.sol:VaultHandler.mint": 1,
+            "foundry/VaultHandler.sol:VaultHandler.redeem": 1,
+            "foundry/VaultHandler.sol:VaultHandler.withdraw": 1
           },
           "custom_errors": [
             "InsufficientActionCoverage",
