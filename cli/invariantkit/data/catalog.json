@@ -421,6 +421,48 @@
       }
     },
     {
+      "id": "staking.rewards.campaign",
+      "name": "Time-weighted rewards, claims and principal",
+      "category": "accounting",
+      "adapter": "staking",
+      "targets": [
+        {
+          "ref": "StakingInvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "reward_reconciliation"
+      },
+      "assumptions": [
+        "Principal and reward tokens are distinct. The schedule is prefunded with no later funding or administrative withdrawals.",
+        "The reward rate is constant. Zero-stake intervals release no rewards to users. Allocations divide exactly in this fixture."
+      ],
+      "actions": [
+        "advance",
+        "claim",
+        "stake",
+        "unstake"
+      ],
+      "forge": {
+        "suite": "test/invariant/Staking.t.sol:StakingInvariantTest",
+        "test": "invariant_rewardsAndPrincipalReconcile()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "test/invariant/Staking.t.sol:StakingHandler.advance": 1,
+            "test/invariant/Staking.t.sol:StakingHandler.claim": 1,
+            "test/invariant/Staking.t.sol:StakingHandler.stake": 1,
+            "test/invariant/Staking.t.sol:StakingHandler.unstake": 1
+          },
+          "zero_assertions": [
+            "no active emissions",
+            "no unstaking",
+            "no paid claims"
+          ]
+        }
+      }
+    },
+    {
       "id": "upgradeability.erc1967.campaign",
       "name": "ERC-1967 slots and preserved state",
       "category": "protocol",
