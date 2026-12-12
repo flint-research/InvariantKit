@@ -69,6 +69,7 @@ If you saved a catalog before this change, the vault handler moved from `test/in
 | Oracle | Answer bounds in raw feed units, maximum age in seconds, and expected decimals. Supply these values for your protocol. | [Oracle checks](test/unit/OracleChecks.t.sol) |
 | Constant-product AMM | Reserve deltas, custody, and the fee-adjusted product for a V2-style swap with one input and one output. The fee stays in the pool. | [Swap campaign](test/invariant/SwapPool.t.sol) |
 | Lending | Debt changes, borrow limits, and total debt. Keep debt snapshots on a common accrual basis and valuations in the same unit. | [Lending campaign](test/invariant/LendingMarket.t.sol) |
+| Liquidation | Strict eligibility, close factor, collateral seizure, bonus and treasury share. Reconcile both recipients against observed token deltas. | [Two borrowers and changing prices](test/invariant/Liquidation.t.sol) |
 | Access control | Ownership, membership, role admins, and rejected actions. Hash the protected fields before and after a denied call. | [Authority campaign](test/invariant/Authority.t.sol) |
 | Upgradeability | Full ERC-1967 slot words, preserved application state, and initializer versions. The local fixture uses direct implementation upgrades. | [Proxy campaign](test/invariant/ProxyUpgrade.t.sol) |
 | Cross-contract | Conserved assets and reported custody across an explicit holder set. Use one token per boundary and list each holder once in ascending address order. | [Vault, strategy, and treasury](test/invariant/VaultStrategyTreasury.t.sol) |
@@ -95,6 +96,12 @@ ERC20Allowance.checkSpend(approval, amount, ERC20Allowance.MaxApproval.Preserve)
 ```
 
 `Preserve` leaves `type(uint256).max` unchanged. Use `Decrement` for tokens that spend down every approval. Pass the amount charged to the allowance in base units. For a delegated vault withdrawal, use the number of shares burned.
+
+### Liquidation amounts and rounding
+
+[LiquidationChecks](src/lending/LiquidationChecks.sol) takes prices in a common quote unit per **base unit** of each token. For a six-decimal debt token worth $1 and eighteen-decimal collateral worth $2,000, use `Prices(1e12, 2000)` in units of 10⁻¹⁸ dollars. With a 5% bonus and a 20% protocol share of the bonus, an $800 payment removes 0.42 collateral. The liquidator receives 0.416 and the treasury receives 0.004. [Worked test](test/unit/LiquidationChecks.t.sol)
+
+Use debt snapshots with the same accrued interest. A position exactly at the threshold is healthy. The checker floors the close limit, gross seizure and fee separately. It rejects dust with zero seizure, insufficient collateral and write-offs. Positions must fit 128 bits and prices 112 bits. Larger values fail before multiplication.
 
 ## Export a report
 

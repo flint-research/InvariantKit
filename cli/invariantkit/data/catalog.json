@@ -337,6 +337,46 @@
       }
     },
     {
+      "id": "lending.liquidation.campaign",
+      "name": "Liquidation threshold, close factor and settlement",
+      "category": "protocol",
+      "adapter": "lending",
+      "targets": [
+        {
+          "ref": "LiquidationInvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "liquidation_settlement"
+      },
+      "assumptions": [
+        "Debt and collateral prices use the same quote ticks per base unit. Debt does not accrue during settlement.",
+        "Eligibility is strict. The close factor and seizure round down. The treasury receives a share of the bonus only."
+      ],
+      "actions": [
+        "liquidate",
+        "rejectHealthy",
+        "renew"
+      ],
+      "forge": {
+        "suite": "test/invariant/Liquidation.t.sol:LiquidationInvariantTest",
+        "test": "invariant_liquidationReconciles()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "test/invariant/Liquidation.t.sol:LiquidationHandler.liquidate": 1,
+            "test/invariant/Liquidation.t.sol:LiquidationHandler.rejectHealthy": 1,
+            "test/invariant/Liquidation.t.sol:LiquidationHandler.renew": 1
+          },
+          "zero_assertions": [
+            "no fee-bearing liquidation",
+            "no healthy rejection",
+            "no loan renewal"
+          ]
+        }
+      }
+    },
+    {
       "id": "oracle.chainlink.updated-at",
       "name": "Chainlink observation uses updatedAt",
       "category": "protocol",
