@@ -3,9 +3,9 @@ import sys
 from pathlib import Path
 
 from . import __version__
-from .discovery import discover
+from .discovery import discover_runs
 from .documents import DocumentError, canonical_json, load_catalog, read_json, validate
-from .reporting import FORGE_KINDS, build_report
+from .reporting import FORGE_KINDS, build_report_from_runs
 from .summary import render_summary, summarize
 
 
@@ -14,7 +14,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="Generate an editable property catalog from saved Forge JSON")
-    init.add_argument("forge_json", type=Path)
+    init.add_argument("forge_json", type=Path, nargs="+", help="One Forge JSON file or several disjoint shards")
     init.add_argument(
         "--kind",
         choices=tuple(FORGE_KINDS),
@@ -31,8 +31,8 @@ def main(argv: list[str] | None = None) -> int:
     validation.add_argument("kind", choices=("definition", "result", "policy"))
     validation.add_argument("file", type=Path)
 
-    reporting = commands.add_parser("report", help="Convert a saved Forge JSON result to an InvariantKit report")
-    reporting.add_argument("forge_json", type=Path)
+    reporting = commands.add_parser("report", help="Convert saved Forge JSON results to a single report")
+    reporting.add_argument("forge_json", type=Path, nargs="+", help="One Forge JSON file or several disjoint shards")
     reporting.add_argument("--definitions", type=Path)
     reporting.add_argument("--id", action="append", default=[], help="Select a property ID. Repeat to select more.")
 
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.command == "init":
-            catalog = discover(read_json(args.forge_json), args.kind, include_selectors=not args.no_selectors)
+            catalog = discover_runs(map(read_json, args.forge_json), args.kind, include_selectors=not args.no_selectors)
             sys.stdout.buffer.write(canonical_json(catalog))
             return 0
 
@@ -71,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.buffer.write(canonical_json(catalog))
             return 0
 
-        report = build_report(catalog, read_json(args.forge_json), args.id)
+        report = build_report_from_runs(catalog, map(read_json, args.forge_json), args.id)
         sys.stdout.buffer.write(canonical_json(report))
         return int(any(result["status"] != "pass" for result in report["results"]))
     except (DocumentError, OSError) as error:

@@ -82,14 +82,13 @@ def _outcome(row, status: str, reason: str | None):
     return {**row, "status": status, "reason": reason}
 
 
-def _row(definition, suites):
+def _row(definition, results):
     row = {"id": definition["id"]}
     binding = definition.get("forge")
     if binding is None:
         return _outcome(row, "not_attempted", "missing_binding")
 
     row["test"] = {field: binding[field] for field in ("suite", "test", "kind")}
-    results = suites.get(binding["suite"], {})
     if binding["test"] not in results:
         setup = results.get("setUp()")
         if isinstance(setup, dict) and setup.get("status") == "Failure":
@@ -129,20 +128,57 @@ def forge_suites(forge_result):
     return suites
 
 
+def iter_suites(runs):
+    """Read disjoint test shards. A duplicate or conflicting setup invalidates the combined run."""
+    seen = {}
+    failed_setup = set()
+    for run in runs:
+        for name, results in forge_suites(run).items():
+            tests = seen.setdefault(name, set())
+            if tests.intersection(results):
+                raise DocumentError("duplicate Forge suite and test across inputs")
+            if "setUp()" in results:
+                setup = results["setUp()"]
+                if not isinstance(setup, dict) or setup.get("status") != "Success":
+                    failed_setup.add(name)
+            tests.update(results)
+            if name in failed_setup and len(tests) > 1:
+                raise DocumentError("conflicting Forge setup and test results")
+            yield name, results
+
+
 def build_report(catalog, forge_result, identifiers=()):
+    return build_report_from_runs(catalog, [forge_result], identifiers)
+
+
+def build_report_from_runs(catalog, runs, identifiers=()):
     validate("definition", catalog)
-    suites = forge_suites(forge_result)
     definitions = {item["id"]: item for item in catalog["definitions"]}
     selected = set(identifiers) or definitions.keys()
     unknown = selected - definitions.keys()
     if unknown:
         raise DocumentError(f"unknown property ID {min(unknown)!r}")
 
+    # Start with missing results. A different shard of the same suite must never overwrite an observed test.
+    by_suite = {}
+    rows = {}
+    for identifier in selected:
+        definition = definitions[identifier]
+        rows[identifier] = _row(definition, {})
+        if "forge" in definition:
+            by_suite.setdefault(definition["forge"]["suite"], []).append(definition)
+    for suite, results in iter_suites(runs):
+        for definition in by_suite.get(suite, []):
+            if definition["forge"]["test"] in results or "setUp()" in results:
+                row = _row(definition, results)
+                if row["reason"] != "test_missing":
+                    rows[definition["id"]] = row
+
     report = {
         "schema_version": "1.0",
         "tool": {"name": "invariantkit", "version": __version__},
         "runner": "forge",
-        "results": [_row(definitions[identifier], suites) for identifier in sorted(selected)],
+        "results": [rows[identifier] for identifier in sorted(selected)],
     }
     validate("result", report)
     return report

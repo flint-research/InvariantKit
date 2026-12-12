@@ -130,6 +130,19 @@ invariantkit validate result invariantkit-report.json
 
 `report` exits 0 when every selected definition passes, 1 when a valid report has another outcome, and 2 when input or validation fails. Keep Forge's exit status when checking the entire suite. Its handler counts include early returns. The report preserves those counts and omits traces, calldata, and durations. The formatter reads files up to 64 MiB and supports Forge v1.5.1 JSON. [Definition schema](cli/invariantkit/schemas/definition.schema.json) · [Result schema](cli/invariantkit/schemas/result.schema.json)
 
+### Combine split test runs
+
+If separate jobs run disjoint tests, pass all saved Forge results together. For example, split this repository by directory.
+
+```sh
+forge test --match-path 'test/unit/*.sol' --json > unit.json
+forge test --match-path 'test/invariant/*.sol' --json > invariant.json
+invariantkit report unit.json invariant.json > report.json
+invariantkit init unit.json invariant.json --kind invariant --kind fuzz --kind unit > all-tests.json
+```
+
+The 64 MiB limit applies to each input. A suite can appear in several files if the test signatures differ. A duplicate suite and signature, or a failed setup combined with test results for the same suite, exits 2 without a partial report. Missing tests are classified after all files have been read. Only combine jobs from the same commit, configuration and catalog. Forge JSON does not establish that provenance. Compare repeated seeds separately.
+
 ## Review changes between runs
 
 ```sh

@@ -1,10 +1,10 @@
-"""Create an editable catalog from the bindings in one saved Forge run."""
+"""Create an editable catalog from the bindings in saved Forge results."""
 
 import hashlib
 import re
 
 from .documents import DocumentError, validate
-from .reporting import FORGE_KINDS, FORGE_STATUSES, forge_metrics, forge_suites
+from .reporting import FORGE_KINDS, FORGE_STATUSES, forge_metrics, iter_suites
 
 
 def _identifier(contract: str, function: str, suite: str, test: str) -> str:
@@ -39,9 +39,13 @@ def _definition(suite, test, kind, metrics, include_selectors):
 
 
 def discover(forge_result, kinds=(), *, include_selectors=True):
+    return discover_runs([forge_result], kinds, include_selectors=include_selectors)
+
+
+def discover_runs(runs, kinds=(), *, include_selectors=True):
     selected = set(kinds) or {"invariant"}
     definitions = []
-    for suite, results in forge_suites(forge_result).items():
+    for suite, results in iter_suites(runs):
         for test, record in results.items():
             status = record.get("status") if isinstance(record, dict) else None
             if not isinstance(status, str) or status not in FORGE_STATUSES:
