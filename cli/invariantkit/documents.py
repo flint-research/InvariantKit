@@ -65,6 +65,60 @@ def _validator(kind: str):
     return Draft202012Validator(schema)
 
 
+def _validate_result(row) -> None:
+    # The schema checks shapes. A saved report also needs internally consistent evidence.
+    status, reason = row["status"], row["reason"]
+    binding = row.get("test")
+    forge_status = row.get("forge_status")
+    metrics = row.get("metrics")
+    if (binding is None) != (reason == "missing_binding"):
+        raise DocumentError("inconsistent result binding")
+    if status in {"not_attempted", "error"}:
+        expected = {"test_skipped": {"Skipped"}, "invalid_test_result": {None, "Success", "Failure"}}
+        if metrics is not None or forge_status not in expected.get(reason, {None}):
+            raise DocumentError("unexpected execution evidence")
+        return
+    if status == "inconclusive":
+        expected_status = "Failure" if reason == "coverage_gate_failed" else "Success"
+        if forge_status != expected_status:
+            raise DocumentError("inconsistent coverage outcome")
+    if binding["kind"] == "unit":
+        if metrics is not None or reason in {"empty_campaign", "all_calls_reverted", "required_calls_not_met"}:
+            raise DocumentError("unexpected unit test metrics or outcome")
+        return
+
+    invariant = binding["kind"] == "invariant"
+    if invariant and not {"calls", "reverts"} <= metrics.keys():
+        raise DocumentError("missing invariant counters")
+    if not invariant and metrics.keys() != {"runs"}:
+        raise DocumentError("unexpected fuzz counters")
+    if any(type(metrics[key]) is not int for key in metrics if key != "selectors"):
+        raise DocumentError("invalid result counter")
+    if invariant and metrics["reverts"] > metrics["calls"]:
+        raise DocumentError("more reverts than calls")
+
+    selectors = metrics.get("selectors", [])
+    if len({s["name"] for s in selectors}) != len(selectors):
+        raise DocumentError("duplicate selector names")
+    for selector in selectors:
+        if not selector["name"].isprintable() or any(
+            type(selector[key]) is not int for key in ("calls", "reverts", "discards")
+        ):
+            raise DocumentError("invalid selector metric")
+        if selector["reverts"] + selector["discards"] > selector["calls"]:
+            raise DocumentError("inconsistent selector counters")
+
+    if forge_status == "Success":
+        empty = metrics["runs"] == 0 or metrics.get("calls") == 0
+        reverted = invariant and not empty and metrics["calls"] == metrics["reverts"]
+        if empty != (reason == "empty_campaign") or reverted != (reason == "all_calls_reverted"):
+            raise DocumentError("result does not match campaign counters")
+        if reason == "required_calls_not_met" and "selectors" not in metrics:
+            raise DocumentError("missing selector evidence")
+        if reason == "missing_selector_metrics" and "selectors" in metrics:
+            raise DocumentError("unexpected selector evidence")
+
+
 def validate(kind: str, data) -> None:
     error = next(_validator(kind).iter_errors(data), None)
     if error is not None:
@@ -75,6 +129,9 @@ def validate(kind: str, data) -> None:
     ids = {entry["id"] for entry in entries}
     if len(ids) != len(entries):
         raise DocumentError(f"duplicate {kind} IDs")
+    if kind == "result":
+        for entry in entries:
+            _validate_result(entry)
 
 
 def load_catalog(path: Path | None = None):

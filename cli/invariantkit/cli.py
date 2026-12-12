@@ -6,6 +6,7 @@ from . import __version__
 from .discovery import discover
 from .documents import DocumentError, canonical_json, load_catalog, read_json, validate
 from .reporting import FORGE_KINDS, build_report
+from .summary import render_summary, summarize
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,6 +36,11 @@ def main(argv: list[str] | None = None) -> int:
     reporting.add_argument("--definitions", type=Path)
     reporting.add_argument("--id", action="append", default=[], help="Select a property ID. Repeat to select more.")
 
+    summary = commands.add_parser("summary", help="Review a saved report and check for coverage regressions")
+    summary.add_argument("report", type=Path)
+    summary.add_argument("--baseline", type=Path, help="Compare against a previous InvariantKit report")
+    summary.add_argument("--format", choices=("text", "markdown", "json"), default="text")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "validate":
@@ -45,6 +51,15 @@ def main(argv: list[str] | None = None) -> int:
             catalog = discover(read_json(args.forge_json), args.kind, include_selectors=not args.no_selectors)
             sys.stdout.buffer.write(canonical_json(catalog))
             return 0
+
+        if args.command == "summary":
+            baseline = read_json(args.baseline) if args.baseline is not None else None
+            result = summarize(read_json(args.report), baseline)
+            if args.format == "json":
+                sys.stdout.buffer.write(canonical_json(result))
+            else:
+                sys.stdout.write(render_summary(result, markdown=args.format == "markdown"))
+            return int(not result["ok"])
 
         catalog = load_catalog(args.definitions)
         if args.command == "list":

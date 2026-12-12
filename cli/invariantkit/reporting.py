@@ -41,8 +41,8 @@ def forge_metrics(kind: str, actual):
             if not 0 < len(name) <= 512 or not name.isprintable() or not isinstance(counts, dict):
                 raise DocumentError("invalid Forge selector metric")
             row = {"name": name, **{field: _count(counts, field) for field in ("calls", "reverts", "discards")}}
-            if row["reverts"] > row["calls"]:
-                raise DocumentError("Forge reports more selector reverts than calls")
+            if row["reverts"] + row["discards"] > row["calls"]:
+                raise DocumentError("inconsistent Forge selector counters")
             metrics["selectors"].append(row)
 
     return metrics

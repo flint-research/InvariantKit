@@ -76,6 +76,20 @@ invariantkit validate result invariantkit-report.json
 
 `report` exits 0 when every selected definition passes, 1 when a valid report has another outcome, and 2 when input or validation fails. Keep Forge's exit status when checking the entire suite. Its handler counts include early returns. The report preserves those counts and omits traces, calldata, and durations. The formatter reads files up to 64 MiB and supports Forge v1.5.1 JSON. [Definition schema](cli/invariantkit/schemas/definition.schema.json) · [Result schema](cli/invariantkit/schemas/result.schema.json)
 
+## Review changes between runs
+
+```sh
+invariantkit summary report.json
+invariantkit summary report.json --baseline previous.json
+invariantkit summary report.json --baseline previous.json --format json > comparison.json
+```
+
+Use a normalized report from a trusted run with the same profile and selected IDs as `previous.json`. The table shows the previous and current status, current counters and any regressions. Use `--format markdown` for a GitHub Actions job summary. The JSON summary includes every lost selector and the previous counters. Keep the original reports for future comparisons.
+
+`summary` exits 1 if any current property does not pass. With a baseline, it also exits 1 when a property disappears or its suite, test signature or kind changes. For previously passing properties, it flags fewer runs or total calls and lost selector coverage. A selector loses coverage if its calls drop to zero, or if it previously returned and now every call reverts or is discarded. Ordinary changes in the distribution of calls between selectors are allowed. A new passing property is allowed. Invalid inputs exit 2.
+
+Reports identify tests by binding. Changes to implementation code, assumptions or coverage thresholds under an unchanged binding still need review.
+
 ## Release on GitHub
 
 The workflow checks Solidity formatting, runs the Foundry and CLI suites, and uploads the normalized report. A push of a tag matching the package version, such as `v1.0.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
