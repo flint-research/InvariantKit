@@ -47,6 +47,13 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
           exit "$report_status"
+      - name: Summarize campaign evidence
+        if: ${{ !cancelled() && steps.report.outputs.ready == 'true' }}
+        run: invariantkit summary out/reports/invariantkit.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Check generated bindings against the full suite
+        run: |
+          invariantkit init out/reports/forge.json --kind invariant --kind fuzz --kind unit > out/reports/catalog.json
+          invariantkit report out/reports/forge.json --definitions out/reports/catalog.json > out/reports/all.json
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.report.outputs.ready == 'true' }}
         with:

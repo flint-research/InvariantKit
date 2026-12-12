@@ -107,6 +107,6 @@ Reports identify tests by binding. Changes to implementation code, assumptions o
 
 ## Release on GitHub
 
-The workflow checks Solidity formatting, runs the Foundry and CLI suites, and uploads the normalized report. A push of a tag matching the package version, such as `v1.1.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
+The workflow checks formatting, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report. A push of a tag matching the package version, such as `v1.1.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
 
 For a new property, document its units and assumptions and add a local case that fails for the expected reason. Run both test suites before tagging a release. [Security reporting](SECURITY.md)
