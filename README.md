@@ -1,6 +1,6 @@
 # InvariantKit
 
-Solidity checks and Foundry fixtures for DeFi contracts. The Python CLI validates property definitions and converts saved Forge JSON into versioned reports.
+Solidity checks and Foundry fixtures for DeFi contracts. The Python CLI builds property catalogs from saved Forge JSON, reports test outcomes and compares coverage between runs.
 
 ## Run the suite
 
@@ -107,6 +107,6 @@ Reports identify tests by binding. Changes to implementation code, assumptions o
 
 ## Release on GitHub
 
-The workflow checks Solidity formatting, runs the Foundry and CLI suites, and uploads the normalized report. A push of a tag matching the package version, such as `v1.0.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
+The workflow checks Solidity formatting, runs the Foundry and CLI suites, and uploads the normalized report. A push of a tag matching the package version, such as `v1.1.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
 
 For a new property, document its units and assumptions and add a local case that fails for the expected reason. Run both test suites before tagging a release. [Security reporting](SECURITY.md)
