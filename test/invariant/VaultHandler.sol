@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+import {ERC20Allowance, IAllowanceSource} from "../../src/erc20/ERC20Allowance.sol";
 import {ERC4626Conversion} from "../../src/erc4626/ERC4626Conversion.sol";
 import {ERC4626Flow} from "../../src/erc4626/ERC4626Flow.sol";
 import {ERC4626Preview} from "../../src/erc4626/ERC4626Preview.sol";
@@ -82,11 +83,14 @@ contract VaultHandler is CommonBase {
 
         ERC4626Flow.Balances memory beforeAction = _balances(receiver, owner);
         address caller = actor(callerSeed);
+        ERC20Allowance.Snapshot memory approval =
+            ERC20Allowance.capture(IAllowanceSource(address(vault)), owner, caller);
         vm.prank(caller);
         uint256 preview = vault.previewWithdraw(assets);
         vm.prank(caller);
         uint256 shares = vault.withdraw(assets, receiver, owner);
 
+        ERC20Allowance.checkSpend(approval, caller == owner ? 0 : shares, ERC20Allowance.MaxApproval.Preserve);
         ERC4626Preview.checkWithdraw(preview, shares);
         ERC4626Flow.check(ERC4626Preview.Operation.Withdraw, beforeAction, _balances(receiver, owner), assets, shares);
         _recordExit(caller, receiver, owner, assets, shares, this.withdraw.selector);
@@ -140,11 +144,14 @@ contract VaultHandler is CommonBase {
 
     function _redeem(address caller, address receiver, address owner, uint256 shares) private {
         ERC4626Flow.Balances memory beforeAction = _balances(receiver, owner);
+        ERC20Allowance.Snapshot memory approval =
+            ERC20Allowance.capture(IAllowanceSource(address(vault)), owner, caller);
         vm.prank(caller);
         uint256 preview = vault.previewRedeem(shares);
         vm.prank(caller);
         uint256 assets = vault.redeem(shares, receiver, owner);
 
+        ERC20Allowance.checkSpend(approval, caller == owner ? 0 : shares, ERC20Allowance.MaxApproval.Preserve);
         ERC4626Preview.checkRedeem(preview, assets);
         ERC4626Flow.check(ERC4626Preview.Operation.Redeem, beforeAction, _balances(receiver, owner), assets, shares);
         _recordExit(caller, receiver, owner, assets, shares, this.redeem.selector);

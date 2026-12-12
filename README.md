@@ -25,9 +25,10 @@ forge test --json > forge.json
 invariantkit init forge.json > catalog.json
 invariantkit validate definition catalog.json
 invariantkit report forge.json --definitions catalog.json > report.json
+invariantkit summary report.json
 ```
 
-Review and commit `catalog.json`. On later runs, reuse that file and repeat only the Forge and report commands. Regenerating the catalog on every run hides deleted tests. A filtered run only describes the tests it contains.
+Review and commit `catalog.json`. On later runs, reuse that file and skip `init`. Regenerating the catalog on every run hides deleted tests. A filtered run only describes the tests it contains.
 
 `init` selects invariant campaigns by default. To include every supported kind, use `--kind invariant --kind fuzz --kind unit`. The ID includes a digest of the suite and full test signature, so overloads and identically named contracts in different files stay separate. You can rename IDs before saving your baseline.
 
@@ -37,7 +38,8 @@ Each recorded selector gets a minimum of one call. Use `--no-selectors` to choos
 
 | Pack | Checks and assumptions | Foundry example |
 | --- | --- | --- |
-| ERC-4626 | Preview bounds, exact asset and share deltas, and caller-independent conversions. Take the preview and action in the same transaction as the same caller. | [Vault campaigns](test/invariant/VaultInvariant.t.sol) |
+| ERC-20 allowance | Approval replacement, revocation and delegated spending. Choose whether the maximum allowance decreases on spend. | [Allowance campaign](test/invariant/Allowance.t.sol) |
+| ERC-4626 | Preview bounds, exact asset and share deltas, delegated share allowances and caller-independent conversions. Take the preview and action in the same transaction as the same caller. | [Vault campaigns](test/invariant/VaultInvariant.t.sol) |
 | Accounting | Balance changes, absolute tolerance in base units, and supply reconciliation over the full holder set. Fixtures cover fees, rebases, and transfers that return `false`. | [Token accounting](test/invariant/TokenAccounting.t.sol) |
 | Oracle | Answer bounds in raw feed units, maximum age in seconds, and expected decimals. Supply these values for your protocol. | [Oracle checks](test/unit/OracleChecks.t.sol) |
 | Constant-product AMM | Reserve deltas, custody, and the fee-adjusted product for a V2-style swap with one input and one output. The fee stays in the pool. | [Swap campaign](test/invariant/SwapPool.t.sol) |
@@ -55,6 +57,19 @@ uint256 preview = vault.previewDeposit(assets);
 uint256 shares = vault.deposit(assets, receiver);
 ERC4626Preview.checkDeposit(preview, shares);
 ```
+
+For a delegated token transfer, capture the allowance before the call and check it after success. This example assumes the caller of `transferFrom` is the test contract. If a handler impersonates a spender, pass that address to `capture`.
+
+```solidity
+import {ERC20Allowance, IAllowanceSource} from "invariantkit/erc20/ERC20Allowance.sol";
+
+ERC20Allowance.Snapshot memory approval =
+    ERC20Allowance.capture(IAllowanceSource(address(token)), owner, address(this));
+require(token.transferFrom(owner, receiver, amount));
+ERC20Allowance.checkSpend(approval, amount, ERC20Allowance.MaxApproval.Preserve);
+```
+
+`Preserve` leaves `type(uint256).max` unchanged. Use `Decrement` for tokens that spend down every approval. Pass the amount charged to the allowance in base units. For a delegated vault withdrawal, use the number of shares burned.
 
 ## Export a report
 

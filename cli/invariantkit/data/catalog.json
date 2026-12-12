@@ -165,6 +165,48 @@
       }
     },
     {
+      "id": "erc20.allowance.campaign",
+      "name": "Delegated spending and revocation",
+      "category": "standard",
+      "adapter": "erc20",
+      "targets": [
+        {
+          "ref": "AllowanceInvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "allowance_reconciliation"
+      },
+      "assumptions": [
+        "Approvals replace the previous value. Maximum approvals do not decrease.",
+        "The owner is funded for every spend. Transfers have no fee or rebase."
+      ],
+      "actions": [
+        "approve",
+        "revoke",
+        "spend",
+        "spendUnlimited"
+      ],
+      "forge": {
+        "suite": "test/invariant/Allowance.t.sol:AllowanceInvariantTest",
+        "test": "invariant_allowancesAndBalancesMatchModel()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "test/invariant/Allowance.t.sol:AllowanceHandler.approve": 1,
+            "test/invariant/Allowance.t.sol:AllowanceHandler.revoke": 1,
+            "test/invariant/Allowance.t.sol:AllowanceHandler.spend": 1,
+            "test/invariant/Allowance.t.sol:AllowanceHandler.spendUnlimited": 1
+          },
+          "zero_assertions": [
+            "no finite spend",
+            "no unlimited spend",
+            "no rejected spend after revocation"
+          ]
+        }
+      }
+    },
+    {
       "id": "erc4626.fee-vault.campaign",
       "name": "Fee vault transitions and accounting",
       "category": "protocol",
@@ -178,7 +220,8 @@
         "kind": "vault_transitions"
       },
       "assumptions": [
-        "The fixture retains entry and exit fees and models direct donations."
+        "The fixture retains entry and exit fees and models direct donations.",
+        "Delegated exits spend shares. Maximum approvals do not decrease."
       ],
       "actions": [
         "checkConversions",
@@ -222,7 +265,8 @@
         "kind": "vault_transitions"
       },
       "assumptions": [
-        "The fixture uses a fixed one-to-one asset and share exchange rate."
+        "The fixture uses a fixed one-to-one asset and share exchange rate.",
+        "Delegated exits spend shares. Maximum approvals do not decrease."
       ],
       "actions": [
         "checkConversions",

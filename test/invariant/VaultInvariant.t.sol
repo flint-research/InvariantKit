@@ -183,6 +183,21 @@ contract FeeVaultInvariantTest is VaultCampaign {
         _start(new FeeVault(new TestAsset()), true);
     }
 
+    function test_delegatedFeeWithdrawalChargesSharesToAllowance() public {
+        handler.deposit(1, 0, 1);
+        address owner = handler.actor(1);
+        address delegate = handler.actor(0);
+        uint256 shares = vault.previewWithdraw(1);
+        assertGt(shares, 1);
+        vm.prank(owner);
+        require(vault.approve(delegate, shares + 1));
+
+        handler.withdraw(0, 0, 1, 2);
+
+        assertEq(vault.allowance(owner, delegate), 1);
+        invariant_vaultAccounting();
+    }
+
     function test_dustDepositDoesNotCountAsThirdPartyEntry() public {
         handler.deposit(0, 0, 1);
 
