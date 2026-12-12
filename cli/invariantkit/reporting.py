@@ -13,7 +13,7 @@ def _count(record, field: str) -> int:
     return value
 
 
-def _metrics(kind: str, actual):
+def forge_metrics(kind: str, actual):
     expected = FORGE_KINDS[kind]
     if not isinstance(actual, dict) or len(actual) != 1 or not isinstance(actual.get(expected), dict):
         raise DocumentError("unexpected Forge test kind")
@@ -106,7 +106,7 @@ def _row(definition, suites):
         return _outcome(row, "not_attempted", "test_skipped")
 
     try:
-        metrics = _metrics(binding["kind"], result.get("kind"))
+        metrics = forge_metrics(binding["kind"], result.get("kind"))
     except DocumentError:
         return _outcome(row, "error", "invalid_test_result")
 
@@ -116,8 +116,7 @@ def _row(definition, suites):
     return _outcome(row, outcome, reason)
 
 
-def build_report(catalog, forge_result, identifiers=()):
-    validate("definition", catalog)
+def forge_suites(forge_result):
     if not isinstance(forge_result, dict):
         raise DocumentError("expected a Forge JSON object keyed by test suite")
 
@@ -127,6 +126,12 @@ def build_report(catalog, forge_result, identifiers=()):
             raise DocumentError("expected a Forge suite with a test_results object")
         suites[name] = suite["test_results"]
 
+    return suites
+
+
+def build_report(catalog, forge_result, identifiers=()):
+    validate("definition", catalog)
+    suites = forge_suites(forge_result)
     definitions = {item["id"]: item for item in catalog["definitions"]}
     selected = set(identifiers) or definitions.keys()
     unknown = selected - definitions.keys()

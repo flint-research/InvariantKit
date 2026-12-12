@@ -16,6 +16,23 @@ python -m pytest
 
 The default Foundry profile runs 64 sequences of 64 calls per campaign. The `ci` profile runs 256 sequences of 128 calls. Set `FOUNDRY_PROFILE=ci` to use it. In PowerShell, set `$env:FOUNDRY_PROFILE = 'ci'`.
 
+## Use your own Foundry tests
+
+Install the CLI with `python -m pip install .` from this checkout. In your Foundry project, run the suite once and save the tests you want to track.
+
+```sh
+forge test --json > forge.json
+invariantkit init forge.json > catalog.json
+invariantkit validate definition catalog.json
+invariantkit report forge.json --definitions catalog.json > report.json
+```
+
+Review and commit `catalog.json`. On later runs, reuse that file and repeat only the Forge and report commands. Regenerating the catalog on every run hides deleted tests. A filtered run only describes the tests it contains.
+
+`init` selects invariant campaigns by default. To include every supported kind, use `--kind invariant --kind fuzz --kind unit`. The ID includes a digest of the suite and full test signature, so overloads and identically named contracts in different files stay separate. You can rename IDs before saving your baseline.
+
+Each recorded selector gets a minimum of one call. Use `--no-selectors` to choose the required handlers yourself. Review the generated bindings, add any selectors the run missed, and fill in the protocol assumptions. Forge counts a handler that returns early. Check completed actions in `afterInvariant()` as the [vault campaign](test/invariant/VaultInvariant.t.sol) does.
+
 ## Property packs
 
 | Pack | Checks and assumptions | Foundry example |
