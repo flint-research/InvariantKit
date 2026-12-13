@@ -168,7 +168,32 @@ invariantkit report unit.json invariant.json > report.json
 invariantkit init unit.json invariant.json --kind invariant --kind fuzz --kind unit > all-tests.json
 ```
 
-The 64 MiB limit applies to each input. A suite can appear in several files if the test signatures differ. A duplicate suite and signature, or a failed setup combined with test results for the same suite, exits 2 without a partial report. Missing tests are classified after all files have been read. Only combine jobs from the same commit, configuration and catalog. Forge JSON does not establish that provenance. Compare repeated seeds separately.
+The 64 MiB limit applies to each input. A suite can appear in several files if the test signatures differ. A duplicate suite and signature, or a failed setup combined with test results for the same suite, exits 2 without a partial report. Missing tests are classified after all files have been read. Only combine jobs from the same commit, configuration and catalog. Forge JSON does not establish that provenance. Use the matrix command for repeated seeds.
+
+## Compare repeated seeds
+
+Give each normalized report a unique label and use the same reviewed catalog for every run. For example, from `examples/openzeppelin`, run the [three-seed script](examples/openzeppelin/verify.sh) after installing the CLI and the example dependencies.
+
+```sh
+bash verify.sh
+invariantkit matrix 0x20=out/reports/0x20.json 0x721=out/reports/0x721.json \
+  0x4626=out/reports/0x4626.json --policy coverage.json --format markdown
+```
+
+For your own suite, generate one report per seed with `forge test --fuzz-seed 0x20 --json` and `invariantkit report` as above. Keep Forge's exit status as well. A catalog may cover only part of the suite. Run `invariantkit matrix first=first.json second=second.json` with at least two reports. Labels are supplied by the caller. The reports cannot prove which seeds or commits produced them.
+
+The table shows how many times each property passed and the range of runs and calls. The details identify the affected labels. Use `--format json` for individual counts, reasons and policy violations. Every run must pass independently. With `--policy`, extra calls on one seed cannot compensate for a shortfall on another.
+
+| Matrix result | Meaning |
+| --- | --- |
+| `pass` | All reports pass with the same binding and meet any supplied policy. |
+| `mixed` | The property has different outcomes across reports. |
+| `nonpass` | Every report has the same non-passing outcome. |
+| `incomplete` | A property is absent from a report or required by policy but missing from all reports. |
+| `binding_changed` | An ID refers to different suites, test signatures or kinds. |
+| `below_policy` | Every outcome passes but at least one report misses a coverage requirement. |
+
+The command exits 0 for a passing matrix, 1 for any other result and 2 for invalid input. If several issues coincide, the individual outcomes remain available in JSON.
 
 ## Review changes between runs
 

@@ -88,9 +88,9 @@ def _describe(issue):
     return rule.replace("_", " ")
 
 
-def _details(item):
+def describe_result(item):
     notes = [item["reason"]] if item["reason"] else []
-    for regression in item["regressions"]:
+    for regression in item.get("regressions", []):
         if regression == "lost_pass":
             continue  # The previous and current status columns already show this.
         if regression == "lost_selectors":
@@ -135,9 +135,13 @@ def render_summary(summary, *, markdown=False):
             row.append(item["baseline_status"] or "new")
         row.append(item["status"] or "missing")
         row.extend(str(item["metrics"].get(key, "-")) for key in ("runs", "calls", "reverts"))
-        row.append(_details(item))
+        row.append(describe_result(item))
         rows.append(row)
 
+    return render_table(heading, columns, rows, markdown=markdown)
+
+
+def render_table(heading, columns, rows, *, markdown):
     if markdown:
         table = [columns, ["---"] * len(columns), *rows]
         lines = [f"## {heading}", "", *("| " + " | ".join(row) + " |" for row in table)]

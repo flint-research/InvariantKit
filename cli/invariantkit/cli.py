@@ -5,6 +5,7 @@ from pathlib import Path
 from . import __version__
 from .discovery import discover_runs
 from .documents import DocumentError, canonical_json, load_catalog, read_json, validate
+from .matrix import compare_runs, read_runs, render_matrix
 from .reporting import FORGE_KINDS, build_report_from_runs
 from .summary import render_summary, summarize
 
@@ -39,8 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     summary = commands.add_parser("summary", help="Review a saved report and check for coverage regressions")
     summary.add_argument("report", type=Path)
     summary.add_argument("--baseline", type=Path, help="Compare against a previous InvariantKit report")
-    summary.add_argument("--policy", type=Path, help="Enforce coverage limits and required property IDs")
-    summary.add_argument("--format", choices=("text", "markdown", "json"), default="text")
+    matrix = commands.add_parser("matrix", help="Compare repeated runs of the same properties")
+    matrix.add_argument(
+        "runs", metavar="LABEL=FILE", nargs="+", help="A unique label and a normalized report for each run"
+    )
+    for command in (summary, matrix):
+        command.add_argument("--policy", type=Path, help="Enforce coverage limits and required property IDs per report")
+        command.add_argument("--format", choices=("text", "markdown", "json"), default="text")
 
     args = parser.parse_args(argv)
     try:
@@ -53,16 +59,23 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.buffer.write(canonical_json(catalog))
             return 0
 
-        if args.command == "summary":
-            baseline = read_json(args.baseline) if args.baseline is not None else None
+        if args.command in {"summary", "matrix"}:
             policy = read_json(args.policy) if args.policy is not None else None
-            if (args.baseline is not None and baseline is None) or (args.policy is not None and policy is None):
+            if args.policy is not None and policy is None:
                 raise DocumentError("expected an object for the baseline or policy")
-            result = summarize(read_json(args.report), baseline, policy)
+            if args.command == "matrix":
+                result = compare_runs(read_runs(args.runs), policy)
+                render = render_matrix
+            else:
+                baseline = read_json(args.baseline) if args.baseline is not None else None
+                if args.baseline is not None and baseline is None:
+                    raise DocumentError("expected an object for the baseline or policy")
+                result = summarize(read_json(args.report), baseline, policy)
+                render = render_summary
             if args.format == "json":
                 sys.stdout.buffer.write(canonical_json(result))
             else:
-                sys.stdout.write(render_summary(result, markdown=args.format == "markdown"))
+                sys.stdout.write(render(result, markdown=args.format == "markdown"))
             return int(not result["ok"])
 
         catalog = load_catalog(args.definitions)
