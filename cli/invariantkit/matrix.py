@@ -9,8 +9,8 @@ from .summary import describe_result, render_table, summarize
 
 
 def _validate_label(label):
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]{0,47}", label):
-        raise DocumentError("invalid run label, use 1 to 48 alphanumeric characters with . _ -")
+    if not re.fullmatch(r"(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,47}|0x[0-9a-fA-F]{1,64})", label):
+        raise DocumentError("invalid run label, use a hex seed or 1 to 48 alphanumeric characters with . _ -")
 
 
 def read_runs(inputs):

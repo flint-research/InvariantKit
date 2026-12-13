@@ -13,6 +13,9 @@
     "accounting.fee-token.campaign": {},
     "amm.constant-product.campaign": {},
     "cross-contract.custody.campaign": {},
+    "erc1155.inventory.campaign": {
+      "foundry/ERC1155Campaign.sol:ERC1155Handler.receiveBatch": 1000
+    },
     "erc20.allowance.campaign": {},
     "erc20.transfers.campaign": {
       "foundry/ERC20Campaign.sol:ERC20Handler.spendFinite": 1000

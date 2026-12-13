@@ -1,6 +1,6 @@
 # InvariantKit
 
-Solidity checks and Foundry fixtures for DeFi contracts. The Python CLI builds property catalogs from saved Forge JSON, reports test outcomes and compares coverage between runs.
+Test Solidity contracts with reusable Foundry campaigns for ERC-20, ERC-721, ERC-1155 and ERC-4626. Run a trusted project from the CLI or review saved Forge JSON. Check coverage per seed and export Markdown, JSON or JUnit XML.
 
 ## Run the suite
 
@@ -34,6 +34,23 @@ Review and commit `catalog.json`. On later runs, reuse that file and skip `init`
 
 Each recorded selector gets a minimum of one call. Use `--no-selectors` to choose the required handlers yourself. Review the generated bindings, add any selectors the run missed, and fill in the protocol assumptions. Forge counts a handler that returns early. Check completed actions in `afterInvariant()` as the [vault campaign](test/invariant/VaultInvariant.t.sol) does.
 
+### Run a reviewed catalog
+
+From the root of a trusted Foundry project, run the catalog you saved above.
+
+```sh
+invariantkit run --definitions catalog.json --out-dir out/reports
+invariantkit run --definitions catalog.json --seed 0x20 --seed 0x721 --out-dir out/reports
+```
+
+With no `--seed`, Forge uses the selected profile and the report is named `default.json`. Repeat `--seed` for a comparison. The CLI converts each hexadecimal seed to lowercase without leading zeros and rejects duplicates. Each run has separate temporary replay directories. To debug a failing seed, rerun it directly with `forge test --fuzz-seed 0x20`.
+
+Use `--policy policy.json` for coverage requirements or `--timeout 300` for a five-minute limit per invocation. Without `--definitions`, the command uses the catalog for this repository. For example, run `invariantkit run` from the InvariantKit root to check the bundled campaigns.
+
+The command exits 1 if Forge fails anywhere in the suite, including tests outside the catalog, or if a selected property misses its checks. It continues through later seeds when Forge supplies valid test results. Invalid input, a timeout or unusable Forge output exits 2. Run `forge test` directly for compiler diagnostics. The CLI keeps raw output out of the report.
+
+`--out-dir` saves one normalized report per seed after all runs have been processed. It replaces files with the same names. Use a fresh directory per CI job so a failed invocation cannot leave older results looking current. The reports contain selected properties only. Keep the command exit status or its `--format json` output for the full suite verdict.
+
 ## Use the Foundry campaigns
 
 Run the [OpenZeppelin examples](examples/openzeppelin/test) after installing forge-std at the repository root. Each example deploys contracts locally.
@@ -63,7 +80,7 @@ Inherit [ERC721Campaign](foundry/ERC721Campaign.sol) and call `_startERC721Campa
 
 The campaign checks ownership, balances, token approvals and operator permissions after each action. It exercises self-transfers, delegated transfers and revoked permissions. A test receiver first rejects delivery, then verifies custody and cleared approval during receipt. The handler also checks the callback count, operator, sender, ID and data before transferring the token onward.
 
-Keep both actor sets small. The handlers check every actor pair after each call. Use enough depth for all five actions to complete in each sequence. The examples use 128. For a single transfer where the recipient keeps the NFT, use the [standalone checks](src/erc721/ERC721Checks.sol).
+Keep actor sets small. The handlers check every actor pair after each call. Use enough depth for all five actions to complete in each sequence. The examples use 128. For a single transfer where the recipient keeps the NFT, use the [standalone checks](src/erc721/ERC721Checks.sol).
 
 ```solidity
 import {ERC721Checks, IERC721State} from "invariantkit/erc721/ERC721Checks.sol";
@@ -72,6 +89,23 @@ ERC721Checks.Snapshot memory beforeTransfer =
     ERC721Checks.capture(IERC721State(address(collection)), id, recipient);
 collection.transferFrom(beforeTransfer.owner, recipient, id);
 ERC721Checks.checkTransfer(beforeTransfer);
+```
+
+### ERC-1155 inventories
+
+Inherit [ERC1155Campaign](foundry/ERC1155Campaign.sol) and call `_startERC1155Campaign` with at least three distinct local accounts without code, at least two unique IDs and a positive per-ID cap in token units. Seed each ID with a positive balance on at least one actor. The [example](examples/openzeppelin/test/LocalInventory.t.sol) starts with unequal holdings and one empty account.
+
+Use tokens that transfer exact amounts without minting or burning during the run. The handler checks every tracked actor and ID against individual and batched balance queries. It exercises self-transfers, repeated IDs, zero entries, operator transfers, revocation and rejected receipts. The receiver expects a single callback for a single transfer and one batch callback preserving the original ID, amount and data order for a three-entry batch.
+
+For a small batch where the recipient keeps the tokens, use the [standalone checks](src/erc1155/ERC1155Checks.sol). For example, sending amounts `[5, 1, 2]` for IDs `[7, 9, 7]` moves seven units of ID 7. A self-transfer can reuse the same balance for each entry.
+
+```solidity
+import {ERC1155Checks, IERC1155State} from "invariantkit/erc1155/ERC1155Checks.sol";
+
+ERC1155Checks.Snapshot memory snapshot =
+    ERC1155Checks.capture(IERC1155State(address(token)), owner, recipient, ids, amounts);
+token.safeBatchTransferFrom(owner, recipient, ids, amounts, "");
+ERC1155Checks.checkTransfer(snapshot);
 ```
 
 ### ERC-4626 vaults
@@ -90,6 +124,7 @@ If you saved a catalog before this change, the vault handler moved from `test/in
 | --- | --- | --- |
 | ERC-20 transfers | Supply, per-actor balances, finite and maximum allowances and rejected spends. | [Transfer campaign](test/invariant/ERC20.t.sol) |
 | ERC-721 | Ownership, balances, cleared approvals, operators, safe receipt and rollback. | [Collection campaign](test/invariant/ERC721.t.sol) |
+| ERC-1155 | Single and batch balance queries, repeated IDs, operator permissions, callbacks and rollback. | [Inventory campaign](test/invariant/ERC1155.t.sol) |
 | ERC-20 allowance | Approval replacement, revocation and delegated spending. Choose whether the maximum allowance decreases on spend. | [Allowance campaign](test/invariant/Allowance.t.sol) |
 | ERC-4626 | Preview bounds, exact asset and share deltas, delegated share allowances and caller-independent conversions. Take the preview and action in the same transaction as the same caller. | [Vault campaigns](test/invariant/VaultInvariant.t.sol) |
 | Accounting | Balance changes, absolute tolerance in base units, and supply reconciliation over the full holder set. Fixtures cover fees, rebases, and transfers that return `false`. | [Token accounting](test/invariant/TokenAccounting.t.sol) |
@@ -172,17 +207,19 @@ The 64 MiB limit applies to each input. A suite can appear in several files if t
 
 ## Compare repeated seeds
 
-Give each normalized report a unique label and use the same reviewed catalog for every run. For example, from `examples/openzeppelin`, run the [three-seed script](examples/openzeppelin/verify.sh) after installing the CLI and the example dependencies.
+From `examples/openzeppelin`, run all four campaigns after installing the CLI and the example dependencies.
 
 ```sh
-bash verify.sh
-invariantkit matrix 0x20=out/reports/0x20.json 0x721=out/reports/0x721.json \
-  0x4626=out/reports/0x4626.json --policy coverage.json --format markdown
+invariantkit run --definitions catalog.json --policy coverage.json --seed 0x20 --seed 0x721 --seed 0x4626 --out-dir out/reports
 ```
 
-For your own suite, generate one report per seed with `forge test --fuzz-seed 0x20 --json` and `invariantkit report` as above. Keep Forge's exit status as well. A catalog may cover only part of the suite. Run `invariantkit matrix first=first.json second=second.json` with at least two reports. The caller supplies the labels. Reports cannot prove which seeds or commits produced them.
+To review the saved reports later, pass each one to `matrix` with a unique label.
 
-Forge can replay a previous failure before starting another seed. The script gives each run its own temporary failure directories with `FOUNDRY_INVARIANT_FAILURE_PERSIST_DIR` and `FOUNDRY_FUZZ_FAILURE_PERSIST_DIR`. It keeps the normalized reports and removes the temporary files on exit. To investigate a failing seed, rerun it directly with Forge.
+```sh
+invariantkit matrix 0x20=out/reports/0x20.json 0x721=out/reports/0x721.json 0x4626=out/reports/0x4626.json --policy coverage.json --format markdown
+```
+
+Use the same reviewed catalog for every run. The caller supplies the labels. Reports alone cannot prove which seeds or commits produced them.
 
 The table shows how many times each property passed and the range of runs and calls. The details identify the affected labels. Use `--format json` for individual counts, reasons and policy violations. Every run must pass independently. With `--policy`, extra calls on one seed cannot compensate for a shortfall on another.
 
@@ -246,8 +283,19 @@ A policy violation exits 1 and leaves the original Forge outcome visible. JSON o
 
 The [repository policy](ci/coverage.json) requires every bundled ID and enforces the CI budget. It intentionally rejects the shorter default profile.
 
+## Export JUnit XML
+
+`run`, `summary` and `matrix` accept `--format junit`. For example, save XML for a CI test viewer with either command.
+
+```sh
+invariantkit run --definitions catalog.json --seed 0x20 --seed 0x721 --format junit > tests.xml
+invariantkit summary report.json --baseline previous.json --format junit > comparison.xml
+```
+
+Each seed gets a suite and each property gets a test case. `run` adds a case named `forge` for the process and whole-suite result. Setup and invalid-result errors appear as JUnit errors. Missing tests, skipped or inconclusive properties, coverage violations and regressions appear as failures so the XML verdict agrees with the CLI. Counters appear in `system-out`. The output omits raw traces and Forge failure messages.
+
 ## Release on GitHub
 
-The workflow checks formatting, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report. A push of a tag matching the package version, such as `v1.1.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
+The workflow checks formatting, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.2.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
 
 For a new property, document its units and assumptions and add a local case that fails for the expected reason. Run both test suites before tagging a release. [Security reporting](SECURITY.md)

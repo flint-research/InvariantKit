@@ -1,0 +1,59 @@
+"""Render normalized outcomes as JUnit XML without copying raw Forge output."""
+
+from xml.etree import ElementTree as ET
+
+from .summary import describe_result
+
+
+def _issue(case, kind, message, *, error=False):
+    node = ET.SubElement(case, "error" if error else "failure", type=kind, message=message)
+    node.text = message
+
+
+def _property(suite, row, label):
+    case = ET.SubElement(suite, "testcase", classname=suite.get("name"), name=row["id"])
+    cell = row["outcomes"][label] if "outcomes" in row else row
+    if not cell or not cell["status"]:
+        _issue(case, "missing_property", "Missing property")
+        return
+
+    status = cell["status"]
+    detail = describe_result(cell)
+    if status != "pass":
+        _issue(case, status, f"{status} ({detail})", error=status == "error")
+    elif row["status"] == "binding_changed":
+        _issue(case, "binding_changed", "Different test bindings across runs")
+    elif cell.get("regressions"):
+        _issue(case, "regression", detail)
+    elif cell.get("policy_violations"):
+        _issue(case, "below_policy", detail)
+    if cell["metrics"]:
+        ET.SubElement(case, "system-out").text = " ".join(f"{key}={value}" for key, value in cell["metrics"].items())
+
+
+def _totals(element):
+    for attribute, tag in (("tests", "testcase"), ("failures", "failure"), ("errors", "error")):
+        element.set(attribute, str(sum(1 for _ in element.iter(tag))))
+    element.set("skipped", "0")
+
+
+def render_junit(result):
+    root = ET.Element("testsuites", name="InvariantKit")
+    forge = result.get("forge", {})
+    labels = result.get("runs") or sorted(forge) or [None]
+    for label in labels:
+        name = f"InvariantKit.{label}" if label is not None else "InvariantKit"
+        suite = ET.SubElement(root, "testsuite", name=name)
+        for row in result["results"]:
+            _property(suite, row, label)
+        if label in forge:
+            # Account separately for the Forge exit status, including failures outside the catalog.
+            run = forge[label]
+            case = ET.SubElement(suite, "testcase", classname=name, name="forge")
+            if run["exit_code"] or run["failed_tests"]:
+                message = f"Forge exit code {run['exit_code']}, failed tests {run['failed_tests']}"
+                _issue(case, "forge_suite", message)
+        _totals(suite)
+    _totals(root)
+    ET.indent(root)
+    return ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n"
