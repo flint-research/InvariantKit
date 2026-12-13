@@ -14,6 +14,9 @@
     "amm.constant-product.campaign": {},
     "cross-contract.custody.campaign": {},
     "erc20.allowance.campaign": {},
+    "erc20.transfers.campaign": {
+      "foundry/ERC20Campaign.sol:ERC20Handler.spendFinite": 1000
+    },
     "erc4626.fee-vault.campaign": {},
     "erc4626.fixed-rate.campaign": {},
     "lending.debt.campaign": {},

@@ -207,6 +207,48 @@
       }
     },
     {
+      "id": "erc20.transfers.campaign",
+      "name": "Actor balances, delegated transfers and revocation",
+      "category": "standard",
+      "adapter": "erc20",
+      "targets": [
+        {
+          "ref": "ERC20InvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "actor_balance_and_allowance_model"
+      },
+      "assumptions": [
+        "Transfers move the exact amount, return a boolean and leave supply unchanged.",
+        "Maximum approvals persist. Only the test actors move funds."
+      ],
+      "actions": [
+        "transfer",
+        "transferEdges",
+        "spendFinite",
+        "spendMax",
+        "revoke"
+      ],
+      "forge": {
+        "suite": "test/invariant/ERC20.t.sol:ERC20InvariantTest",
+        "test": "invariant_tokenAccounting()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "foundry/ERC20Campaign.sol:ERC20Handler.transfer": 1,
+            "foundry/ERC20Campaign.sol:ERC20Handler.transferEdges": 1,
+            "foundry/ERC20Campaign.sol:ERC20Handler.spendFinite": 1,
+            "foundry/ERC20Campaign.sol:ERC20Handler.spendMax": 1,
+            "foundry/ERC20Campaign.sol:ERC20Handler.revoke": 1
+          },
+          "custom_errors": [
+            "MissingTokenAction"
+          ]
+        }
+      }
+    },
+    {
       "id": "erc4626.fee-vault.campaign",
       "name": "Fee vault transitions and accounting",
       "category": "protocol",
