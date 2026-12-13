@@ -22,6 +22,12 @@
     },
     "erc4626.fee-vault.campaign": {},
     "erc4626.fixed-rate.campaign": {},
+    "erc4626.restricted-shares.campaign": {
+      "foundry/VaultShareHandler.sol:VaultShareHandler.spendFiniteShares": 1000
+    },
+    "erc4626.transferable-shares.campaign": {
+      "foundry/VaultShareHandler.sol:VaultShareHandler.depositTransferRedeem": 1000
+    },
     "erc721.collection.campaign": {
       "foundry/ERC721Campaign.sol:ERC721Handler.safeTransfer": 1000
     },
