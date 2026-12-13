@@ -16,16 +16,16 @@ invariantkit run --definitions catalog.json --policy coverage.json \
   --seed 0x20 --seed 0x721 --seed 0x4626 --out-dir out/reports
 ```
 
-The [plan](../examples/openzeppelin/transitions.json) selects 16 checks. Each has a separate minimum per sequence and per seed. The usual [coverage policy](../examples/openzeppelin/coverage.json) still checks calls and returns. Each seed has to pass both sets of requirements.
+The [plan](../examples/openzeppelin/transitions.json) selects 22 checks. Each has a separate minimum per sequence and per seed. The usual [coverage policy](../examples/openzeppelin/coverage.json) still checks calls and returns. Each seed has to pass both sets of requirements.
 
 | Campaign | Checked behavior |
 | --- | --- |
 | [ERC-20](../examples/openzeppelin/test/LocalToken.t.sol) | Direct, finite and maximum-approval transfers, a zero/self-transfer check and denial after revocation |
 | [ERC-721](../examples/openzeppelin/test/LocalCollection.t.sol) | Approved and operator transfers, denied transfer after revocation and checked receiver delivery |
 | [ERC-1155](../examples/openzeppelin/test/LocalInventory.t.sol) | Transfers between holders, single receipts and repeated-ID batch receipts. Self-transfers count separately. |
-| [ERC-4626](../examples/openzeppelin/test/LocalVault.t.sol) | Deposit, mint, withdrawal and redemption. The harness snapshots the counters before closing positions. |
+| [ERC-4626](../examples/openzeppelin/test/LocalVault.t.sol) | Deposit, mint, withdrawal, redemption, approval replacement, direct and delegated share transfers, denial after revocation and linked recipient redemption. |
 
-The 16 checks include several roles for the same operation. The [operation map](operation-map.md) still shows two unmodeled vault share transfers. Setup approvals, donations of the underlying asset and cleanup redemptions cannot fill those gaps.
+The [operation map](operation-map.md) covers 18 writes. Several checks exercise the same operation under different roles. The [vault share campaign](vault-shares.md) counts a linked redemption only when the recipient redeems the amount just transferred. Setup approvals, donations of the underlying asset and cleanup redemptions earn no credit for that route.
 
 ## Review a saved run offline
 
