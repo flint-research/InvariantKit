@@ -41,7 +41,9 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           forge fmt --check
-          bash verify.sh markdown >> "$GITHUB_STEP_SUMMARY"
+          invariantkit run --definitions catalog.json --policy coverage.json \
+            --seed 0x20 --seed 0x721 --seed 0x4626 --out-dir out/reports \
+            --format markdown >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.examples.outcome != 'skipped' }}
         with:
@@ -67,6 +69,9 @@ jobs:
       - name: Summarize campaign evidence
         if: ${{ !cancelled() && steps.report.outputs.ready == 'true' }}
         run: invariantkit summary out/reports/invariantkit.json --policy ci/coverage.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Export JUnit results
+        if: ${{ !cancelled() && steps.report.outputs.ready == 'true' }}
+        run: invariantkit summary out/reports/invariantkit.json --policy ci/coverage.json --format junit > out/reports/invariantkit.xml
       - name: Check generated bindings against the full suite
         run: |
           invariantkit init out/reports/forge.json --kind invariant --kind fuzz --kind unit > out/reports/catalog.json
@@ -75,7 +80,9 @@ jobs:
         if: ${{ !cancelled() && steps.report.outputs.ready == 'true' }}
         with:
           name: invariantkit-report
-          path: out/reports/invariantkit.json
+          path: |
+            out/reports/invariantkit.json
+            out/reports/invariantkit.xml
 
   release:
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}

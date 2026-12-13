@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "invariantkit"
 dynamic = ["version"]
-description = "Generate property catalogs and compare test coverage from saved Foundry results"
+description = "Run Foundry campaigns, compare coverage across seeds and export test results"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
