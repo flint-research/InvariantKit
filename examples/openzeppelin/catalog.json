@@ -84,18 +84,24 @@
         "kind": "forge_invariant"
       },
       "assumptions": [
-        "The vault holds its assets directly and allows immediate redemption."
+        "The vault holds its assets directly and allows immediate redemption.",
+        "Vault shares transfer exactly and maximum approvals remain unchanged."
       ],
       "category": "standard",
       "forge": {
         "coverage": {
           "required_calls": {
-            "../../foundry/VaultHandler.sol:VaultHandler.checkConversions": 1,
-            "../../foundry/VaultHandler.sol:VaultHandler.deposit": 1,
-            "../../foundry/VaultHandler.sol:VaultHandler.donate": 1,
-            "../../foundry/VaultHandler.sol:VaultHandler.mint": 1,
-            "../../foundry/VaultHandler.sol:VaultHandler.redeem": 1,
-            "../../foundry/VaultHandler.sol:VaultHandler.withdraw": 1
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.checkConversions": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.deposit": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.depositTransferRedeem": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.donate": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.mint": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.redeem": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.revokeShares": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.spendFiniteShares": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.spendMaxShares": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.transferShares": 1,
+            "../../foundry/VaultShareHandler.sol:VaultShareHandler.withdraw": 1
           },
           "custom_errors": [
             "MissingTransition",
@@ -108,11 +114,24 @@
         "test": "invariant_vaultAccounting()"
       },
       "id": "openzeppelin.erc4626",
-      "name": "Vault accounting",
+      "name": "Vault assets, share transfers and recipient redemption",
       "targets": [
         {
           "ref": "LocalVaultTest"
         }
+      ],
+      "actions": [
+        "checkConversions",
+        "deposit",
+        "depositTransferRedeem",
+        "donate",
+        "mint",
+        "redeem",
+        "revokeShares",
+        "spendFiniteShares",
+        "spendMaxShares",
+        "transferShares",
+        "withdraw"
       ]
     },
     {

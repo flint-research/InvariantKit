@@ -8,21 +8,41 @@
   },
   "assumptions": [
     "The vault holds assets directly and permits immediate redemption.",
-    "A donation moves LocalAsset tokens. It does not transfer LocalVault shares."
+    "A donation moves LocalAsset tokens. It does not transfer LocalVault shares.",
+    "Share transfers are exact, preserve managed assets and leave maximum approvals unchanged."
   ],
   "bindings": {
     "constructor(address)": {"setup": ["LocalVaultTest.setUp"]},
-    "approve(address,uint256)": {"setup": ["ERC4626Campaign._prepareHandler"]},
-    "deposit(uint256,address)": {"setup": ["LocalVaultTest.setUp"], "action": ["VaultHandler.deposit"]},
-    "mint(uint256,address)": {"action": ["VaultHandler.mint"]},
-    "redeem(uint256,address,address)": {"action": ["VaultHandler.redeem"], "closeout": ["VaultHandler.closePositions"]},
-    "transfer(address,uint256)": {"unmodeled": "No action transfers existing shares between holders."},
-    "transferFrom(address,address,uint256)": {"unmodeled": "Delegated exits burn shares instead of transferring them."},
-    "withdraw(uint256,address,address)": {"action": ["VaultHandler.withdraw"]},
-    "convertToShares(uint256)": {"observation": ["VaultHandler.checkConversions"]},
-    "convertToAssets(uint256)": {"observation": ["VaultHandler.checkConversions"]},
-    "totalSupply()": {"observation": ["ERC4626Campaign.invariant_vaultAccounting"]},
-    "totalAssets()": {"observation": ["ERC4626Campaign.invariant_vaultAccounting"]},
-    "balanceOf(address)": {"observation": ["ERC4626Campaign.invariant_vaultAccounting"]}
+    "approve(address,uint256)": {
+      "setup": ["ERC4626Campaign._approveVault"],
+      "action": [
+        "VaultShareHandler.spendFiniteShares", "VaultShareHandler.spendMaxShares", "VaultShareHandler.revokeShares",
+        "VaultShareHandler.redeem", "VaultShareHandler.withdraw"
+      ]
+    },
+    "deposit(uint256,address)": {
+      "setup": ["LocalVaultTest.setUp"],
+      "action": ["VaultShareHandler.deposit", "VaultShareHandler.depositTransferRedeem"]
+    },
+    "mint(uint256,address)": {"action": ["VaultShareHandler.mint"]},
+    "redeem(uint256,address,address)": {
+      "action": ["VaultShareHandler.redeem", "VaultShareHandler.depositTransferRedeem"],
+      "closeout": ["VaultShareHandler.closePositions"]
+    },
+    "transfer(address,uint256)": {
+      "action": ["VaultShareHandler.transferShares", "VaultShareHandler.depositTransferRedeem"]
+    },
+    "transferFrom(address,address,uint256)": {
+      "action": [
+        "VaultShareHandler.spendFiniteShares", "VaultShareHandler.spendMaxShares", "VaultShareHandler.revokeShares"
+      ]
+    },
+    "withdraw(uint256,address,address)": {"action": ["VaultShareHandler.withdraw"]},
+    "convertToShares(uint256)": {"observation": ["VaultShareHandler.checkConversions"]},
+    "convertToAssets(uint256)": {"observation": ["VaultShareHandler.checkConversions"]},
+    "allowance(address,address)": {"observation": ["VaultShareHandler.checkAccounting"]},
+    "totalSupply()": {"observation": ["VaultShareHandler.checkAccounting"]},
+    "totalAssets()": {"observation": ["VaultShareHandler.checkAccounting"]},
+    "balanceOf(address)": {"observation": ["VaultShareHandler.checkAccounting"]}
   }
 }

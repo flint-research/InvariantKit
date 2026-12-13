@@ -85,7 +85,7 @@ def _issues(result):
 
 def test_example_maps_all_four_campaigns():
     plan = TransitionPlan(PLAN, CATALOG, INVENTORY)
-    assert len(plan.requirements) == 16 and len(plan.tests) == 4
+    assert len(plan.requirements) == 22 and len(plan.tests) == 4
     assert {spec["outcome"] for spec in plan.requirements.values()} == {"changed", "denied", "no_op"}
 
 
@@ -97,7 +97,7 @@ def test_example_maps_all_four_campaigns():
         {
             "operation": "approve(address,uint256)",
             "target": "test/LocalVault.t.sol:LocalVault#local-vault@oz-5.2.0",
-            "action": "ERC4626Campaign._prepareHandler",
+            "action": "ERC4626Campaign._approveVault",
         },
         {"operation": "balanceOf(address)", "action": "ERC20Handler.checkModel"},
         {"property": "openzeppelin.erc721"},
@@ -394,3 +394,14 @@ def test_per_sequence_minimum_cannot_be_pooled(pair):
     row = next(row for row in result["results"] if row["id"] == PROPERTY)
     assert row["status"] == "below_policy" and row["outcomes"]["first"]["policy_violations"][0]["observed"] == 1
     assert "policy_violations" not in row["outcomes"]["second"]
+
+
+def test_setup_approval_alone_cannot_back_the_share_replacement_check():
+    catalog = deepcopy(CATALOG)
+    inventory = deepcopy(INVENTORY)
+    vault = next(t for t in inventory["targets"] if t["target"]["contract"] == "LocalVault")
+    del vault["bindings"]["approve(address,uint256)"]["action"]
+    inventory["counts"].update(actions=17, setup_only=1)
+    validate("inventory", inventory)
+    with pytest.raises(DocumentError, match="erc4626.shares.replace requires a reviewed write action"):
+        TransitionPlan(PLAN, catalog, inventory)

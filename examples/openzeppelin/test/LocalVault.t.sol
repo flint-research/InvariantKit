@@ -5,7 +5,8 @@ import {TransitionEvidence as E} from "invariantkit-foundry/TransitionEvidence.s
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ERC4626} from "@openzeppelin/contracts/token/ERC20/extensions/ERC4626.sol";
 import {IERC4626} from "forge-std/interfaces/IERC4626.sol";
-import {ERC4626Campaign} from "invariantkit-foundry/ERC4626Campaign.sol";
+import {ERC4626ShareCampaign} from "invariantkit-foundry/ERC4626ShareCampaign.sol";
+import {SharePolicy} from "invariantkit-foundry/VaultShareHandler.sol";
 import {VaultConfig} from "invariantkit-foundry/VaultHandler.sol";
 import {ERC20Allowance} from "invariantkit/erc20/ERC20Allowance.sol";
 
@@ -27,7 +28,7 @@ contract LocalVault is ERC4626 {
     }
 }
 
-contract LocalVaultTest is ERC4626Campaign {
+contract LocalVaultTest is ERC4626ShareCampaign {
     function setUp() public {
         LocalAsset token = new LocalAsset();
         LocalVault subject = new LocalVault(token);
@@ -43,7 +44,7 @@ contract LocalVaultTest is ERC4626Campaign {
             token.transfer(users[i], (i + 1) * 1_000_000e6);
         }
 
-        _startVaultCampaign(
+        _startVaultShareCampaign(
             IERC4626(address(subject)),
             users,
             VaultConfig({
@@ -51,7 +52,8 @@ contract LocalVaultTest is ERC4626Campaign {
                 maxShares: 1_000e9,
                 maxDonation: 10e6,
                 shareApproval: ERC20Allowance.MaxApproval.Preserve
-            })
+            }),
+            SharePolicy.Transferable
         );
     }
 
@@ -64,6 +66,11 @@ contract LocalVaultTest is ERC4626Campaign {
         handler.withdraw(1, 2, 0, 1);
         handler.redeem(1, 0, 1, 2);
         handler.checkConversions(1, 1);
+        shareHandler.transferShares(1, 0, 1000);
+        shareHandler.spendFiniteShares(1, 0, 1000, 12);
+        shareHandler.spendMaxShares(1, 0, 1000);
+        shareHandler.revokeShares(1, 0, 1000);
+        shareHandler.depositTransferRedeem(1, 0, 42);
         super.afterInvariant();
         assertEq(vault.totalSupply(), 10_000e9);
         assertEq(vault.balanceOf(address(this)), 10_000e9);
@@ -82,7 +89,7 @@ contract LocalVaultTest is ERC4626Campaign {
             context,
             handler.deposit.selector,
             E.Check(
-                "VaultHandler.deposit",
+                "VaultShareHandler.deposit",
                 "deposit(uint256,address)",
                 "payer",
                 "positive assets within balance and deposit limit",
@@ -94,7 +101,7 @@ contract LocalVaultTest is ERC4626Campaign {
             context,
             handler.mint.selector,
             E.Check(
-                "VaultHandler.mint",
+                "VaultShareHandler.mint",
                 "mint(uint256,address)",
                 "payer",
                 "positive shares with affordable preview",
@@ -106,7 +113,7 @@ contract LocalVaultTest is ERC4626Campaign {
             context,
             handler.withdraw.selector,
             E.Check(
-                "VaultHandler.withdraw",
+                "VaultShareHandler.withdraw",
                 "withdraw(uint256,address,address)",
                 "owner or delegate",
                 "positive assets within withdrawal limit",
@@ -118,11 +125,83 @@ contract LocalVaultTest is ERC4626Campaign {
             context,
             handler.redeem.selector,
             E.Check(
-                "VaultHandler.redeem",
+                "VaultShareHandler.redeem",
                 "redeem(uint256,address,address)",
                 "owner or delegate",
                 "positive shares within redemption limit",
                 "preview bound, allowance and asset and share deltas",
+                E.Outcome.Changed
+            )
+        );
+        _requireFlow(
+            context,
+            shareHandler.spendFiniteShares.selector,
+            E.Check(
+                "VaultShareHandler.spendFiniteShares",
+                "approve(address,uint256)",
+                "owner",
+                "maximum approval in place",
+                "finite replacement verified before spending",
+                E.Outcome.Changed
+            )
+        );
+        _requireFlow(
+            context,
+            shareHandler.transferShares.selector,
+            E.Check(
+                "VaultShareHandler.transferShares",
+                "transfer(address,uint256)",
+                "holder",
+                "positive shares and distinct recipient",
+                "exact share deltas with supply and custody unchanged",
+                E.Outcome.Changed
+            )
+        );
+        _requireFlow(
+            context,
+            shareHandler.spendFiniteShares.selector,
+            E.Check(
+                "VaultShareHandler.spendFiniteShares",
+                "transferFrom(address,address,uint256)",
+                "delegate",
+                "finite replacement covers the transfer",
+                "exact share deltas and allowance decrement, unchanged custody",
+                E.Outcome.Changed
+            )
+        );
+        _requireFlow(
+            context,
+            shareHandler.spendMaxShares.selector,
+            E.Check(
+                "VaultShareHandler.spendMaxShares",
+                "transferFrom(address,address,uint256)",
+                "delegate",
+                "maximum approval covers the transfer",
+                "exact share deltas and preserved maximum approval, unchanged custody",
+                E.Outcome.Changed
+            )
+        );
+        _requireFlow(
+            context,
+            shareHandler.revokeShares.selector,
+            E.Check(
+                "VaultShareHandler.revokeShares",
+                "transferFrom(address,address,uint256)",
+                "revoked delegate",
+                "positive balance and approval reset to zero",
+                "denial preserves shares, allowances, supply and custody",
+                E.Outcome.Denied
+            )
+        );
+        _requireFlow(
+            context,
+            shareHandler.depositTransferRedeem.selector,
+            E.Check(
+                "VaultShareHandler.depositTransferRedeem",
+                "redeem(uint256,address,address)",
+                "new holder",
+                "received positive shares from a fresh deposit",
+                "recipient burns the transferred amount and receives assets",
                 E.Outcome.Changed
             )
         );
@@ -131,6 +210,7 @@ contract LocalVaultTest is ERC4626Campaign {
 
     function _requireFlow(E.Context memory context, bytes4 action, E.Check memory spec) private {
         uint256 checked = handler.successes(action);
-        E.endSequence(context, spec, E.Counts(checked, checked, 0, 0, handler.skips(action)));
+        uint256 denied = shareHandler.denials(action);
+        E.endSequence(context, spec, E.Counts(checked, checked - denied, denied, 0, handler.skips(action)));
     }
 }
