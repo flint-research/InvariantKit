@@ -7,6 +7,7 @@ from .discovery import discover_runs
 from .documents import DocumentError, canonical_json, load_catalog, read_json, validate
 from .matrix import compare_runs, read_runs, render_matrix
 from .reporting import FORGE_KINDS, build_report_from_runs
+from .runner import render_run, run_forge
 from .summary import render_summary, summarize
 
 
@@ -44,7 +45,12 @@ def main(argv: list[str] | None = None) -> int:
     matrix.add_argument(
         "runs", metavar="LABEL=FILE", nargs="+", help="A unique label and a normalized report for each run"
     )
-    for command in (summary, matrix):
+    run = commands.add_parser("run", help="Run Forge in the current trusted project and check the results")
+    run.add_argument("--definitions", type=Path, help="Use a reviewed catalog instead of the bundled properties")
+    run.add_argument("--seed", action="append", default=[], help="Hexadecimal Forge seed. Repeat to compare runs.")
+    run.add_argument("--out-dir", type=Path, help="Write normalized reports named by seed to this directory")
+    run.add_argument("--timeout", type=int, help="Seconds per Forge invocation")
+    for command in (summary, matrix, run):
         command.add_argument("--policy", type=Path, help="Enforce coverage limits and required property IDs per report")
         command.add_argument("--format", choices=("text", "markdown", "json"), default="text")
 
@@ -59,11 +65,21 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.buffer.write(canonical_json(catalog))
             return 0
 
-        if args.command in {"summary", "matrix"}:
+        if args.command in {"summary", "matrix", "run"}:
             policy = read_json(args.policy) if args.policy is not None else None
             if args.policy is not None and policy is None:
                 raise DocumentError("expected an object for the baseline or policy")
-            if args.command == "matrix":
+            if args.command == "run":
+                result = run_forge(
+                    load_catalog(args.definitions),
+                    args.seed,
+                    policy=policy,
+                    out_dir=args.out_dir,
+                    timeout=args.timeout,
+                    inputs=(args.policy, args.definitions),
+                )
+                render = render_run
+            elif args.command == "matrix":
                 result = compare_runs(read_runs(args.runs), policy)
                 render = render_matrix
             else:
