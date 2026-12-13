@@ -5,6 +5,7 @@ from pathlib import Path
 from . import __version__
 from .discovery import discover_runs
 from .documents import DocumentError, canonical_json, load_catalog, read_json, validate
+from .junit import render_junit
 from .matrix import compare_runs, read_runs, render_matrix
 from .reporting import FORGE_KINDS, build_report_from_runs
 from .runner import render_run, run_forge
@@ -52,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--timeout", type=int, help="Seconds per Forge invocation")
     for command in (summary, matrix, run):
         command.add_argument("--policy", type=Path, help="Enforce coverage limits and required property IDs per report")
-        command.add_argument("--format", choices=("text", "markdown", "json"), default="text")
+        command.add_argument("--format", choices=("text", "markdown", "json", "junit"), default="text")
 
     args = parser.parse_args(argv)
     try:
@@ -90,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
                 render = render_summary
             if args.format == "json":
                 sys.stdout.buffer.write(canonical_json(result))
+            elif args.format == "junit":
+                sys.stdout.buffer.write(render_junit(result))
             else:
                 sys.stdout.write(render(result, markdown=args.format == "markdown"))
             return int(not result["ok"])
