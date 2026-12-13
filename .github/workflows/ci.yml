@@ -33,14 +33,32 @@ jobs:
           forge fmt --check foundry
           python -m pytest
           invariantkit validate policy ci/coverage.json
-      - name: Run the standalone OpenZeppelin campaigns across three seeds
-        id: examples
+      - name: Build the standalone OpenZeppelin examples
         working-directory: examples/openzeppelin
         env:
           FOUNDRY_PROFILE: default
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           forge fmt --check
+          forge build --quiet
+      - name: Compare reviewed operations with compiled ABIs
+        id: inventory
+        working-directory: examples/openzeppelin
+        run: |
+          invariantkit map --mapping mappings --baseline inventory.json --format json > "$RUNNER_TEMP/operations.json"
+          invariantkit validate inventory "$RUNNER_TEMP/operations.json"
+          invariantkit map --mapping mappings --baseline inventory.json --strict --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.inventory.outcome != 'skipped' }}
+        with:
+          name: operation-inventory
+          path: ${{ runner.temp }}/operations.json
+      - name: Run the standalone OpenZeppelin campaigns across three seeds
+        id: examples
+        working-directory: examples/openzeppelin
+        env:
+          FOUNDRY_PROFILE: default
+        run: |
           invariantkit run --definitions catalog.json --policy coverage.json \
             --seed 0x20 --seed 0x721 --seed 0x4626 --out-dir out/reports \
             --format markdown >> "$GITHUB_STEP_SUMMARY"

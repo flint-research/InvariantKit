@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "source": "test/LocalCollection.t.sol",
+    "contract": "LocalCollection",
+    "instance": "local-collection",
+    "version": "oz-5.2.0"
+  },
+  "assumptions": ["Only the three selected IDs can move. The fourth remains with Alice."],
+  "bindings": {
+    "approve(address,uint256)": {
+      "action": [
+        "ERC721Handler.transfer", "ERC721Handler.transferApproved", "ERC721Handler.transferAsOperator",
+        "ERC721Handler.revoke", "ERC721Handler.safeTransfer"
+      ]
+    },
+    "safeTransferFrom(address,address,uint256)": {"action": ["ERC721Handler.transferAsOperator"]},
+    "safeTransferFrom(address,address,uint256,bytes)": {"action": ["ERC721Handler.safeTransfer"]},
+    "setApprovalForAll(address,bool)": {
+      "action": ["ERC721Handler.transferApproved", "ERC721Handler.transferAsOperator", "ERC721Handler.revoke"]
+    },
+    "transferFrom(address,address,uint256)": {
+      "action": [
+        "ERC721Handler.transfer", "ERC721Handler.transferApproved", "ERC721Handler.revoke", "ERC721Handler.safeTransfer"
+      ]
+    },
+    "ownerOf(uint256)": {
+      "observation": ["ERC721Handler.checkModel"],
+      "callback": ["CampaignReceiver.onERC721Received"]
+    },
+    "getApproved(uint256)": {
+      "observation": ["ERC721Handler.checkModel"],
+      "callback": ["CampaignReceiver.onERC721Received"]
+    },
+    "balanceOf(address)": {
+      "observation": ["ERC721Handler.checkModel"],
+      "callback": ["CampaignReceiver.onERC721Received"]
+    },
+    "isApprovedForAll(address,address)": {"observation": ["ERC721Handler.checkModel"]}
+  }
+}

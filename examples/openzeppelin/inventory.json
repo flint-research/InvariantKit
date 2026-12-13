@@ -1,0 +1,907 @@
+{
+  "changes": [],
+  "counts": {
+    "actions": 15,
+    "excluded": 0,
+    "other_reviewed": 0,
+    "reads": 37,
+    "setup_only": 1,
+    "unmodeled": 2,
+    "unreviewed": 0,
+    "writes": 18
+  },
+  "execution": "unknown",
+  "issues": [],
+  "schema_version": "1.0",
+  "targets": [
+    {
+      "assumptions": [
+        "Only the three selected IDs can move. The fourth remains with Alice."
+      ],
+      "bindings": {
+        "approve(address,uint256)": {
+          "action": [
+            "ERC721Handler.revoke",
+            "ERC721Handler.safeTransfer",
+            "ERC721Handler.transfer",
+            "ERC721Handler.transferApproved",
+            "ERC721Handler.transferAsOperator"
+          ]
+        },
+        "balanceOf(address)": {
+          "callback": [
+            "CampaignReceiver.onERC721Received"
+          ],
+          "observation": [
+            "ERC721Handler.checkModel"
+          ]
+        },
+        "getApproved(uint256)": {
+          "callback": [
+            "CampaignReceiver.onERC721Received"
+          ],
+          "observation": [
+            "ERC721Handler.checkModel"
+          ]
+        },
+        "isApprovedForAll(address,address)": {
+          "observation": [
+            "ERC721Handler.checkModel"
+          ]
+        },
+        "ownerOf(uint256)": {
+          "callback": [
+            "CampaignReceiver.onERC721Received"
+          ],
+          "observation": [
+            "ERC721Handler.checkModel"
+          ]
+        },
+        "safeTransferFrom(address,address,uint256)": {
+          "action": [
+            "ERC721Handler.transferAsOperator"
+          ]
+        },
+        "safeTransferFrom(address,address,uint256,bytes)": {
+          "action": [
+            "ERC721Handler.safeTransfer"
+          ]
+        },
+        "setApprovalForAll(address,bool)": {
+          "action": [
+            "ERC721Handler.revoke",
+            "ERC721Handler.transferApproved",
+            "ERC721Handler.transferAsOperator"
+          ]
+        },
+        "transferFrom(address,address,uint256)": {
+          "action": [
+            "ERC721Handler.revoke",
+            "ERC721Handler.safeTransfer",
+            "ERC721Handler.transfer",
+            "ERC721Handler.transferApproved"
+          ]
+        }
+      },
+      "errors": {
+        "ERC721IncorrectOwner(address,uint256,address)": "0x64283d7b",
+        "ERC721InsufficientApproval(address,uint256)": "0x177e802f",
+        "ERC721InvalidApprover(address)": "0xa9fbf51f",
+        "ERC721InvalidOperator(address)": "0x5b08ba18",
+        "ERC721InvalidOwner(address)": "0x89c62b64",
+        "ERC721InvalidReceiver(address)": "0x64a0ae92",
+        "ERC721InvalidSender(address)": "0x73c6ac6e",
+        "ERC721NonexistentToken(uint256)": "0x7e273289"
+      },
+      "events": {
+        "Approval(address,address,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            true
+          ]
+        },
+        "ApprovalForAll(address,address,bool)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            false
+          ]
+        },
+        "Transfer(address,address,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            true
+          ]
+        }
+      },
+      "kind": "deployable",
+      "operations": {
+        "approve(address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0x095ea7b3",
+          "type": "function"
+        },
+        "balanceOf(address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x70a08231",
+          "type": "function"
+        },
+        "constructor(address[],uint256[])": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": null,
+          "type": "constructor"
+        },
+        "getApproved(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "address"
+          ],
+          "selector": "0x081812fc",
+          "type": "function"
+        },
+        "isApprovedForAll(address,address)": {
+          "mutability": "view",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0xe985e9c5",
+          "type": "function"
+        },
+        "name()": {
+          "mutability": "view",
+          "outputs": [
+            "string"
+          ],
+          "selector": "0x06fdde03",
+          "type": "function"
+        },
+        "ownerOf(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "address"
+          ],
+          "selector": "0x6352211e",
+          "type": "function"
+        },
+        "safeTransferFrom(address,address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0x42842e0e",
+          "type": "function"
+        },
+        "safeTransferFrom(address,address,uint256,bytes)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0xb88d4fde",
+          "type": "function"
+        },
+        "setApprovalForAll(address,bool)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0xa22cb465",
+          "type": "function"
+        },
+        "supportsInterface(bytes4)": {
+          "mutability": "view",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0x01ffc9a7",
+          "type": "function"
+        },
+        "symbol()": {
+          "mutability": "view",
+          "outputs": [
+            "string"
+          ],
+          "selector": "0x95d89b41",
+          "type": "function"
+        },
+        "tokenURI(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "string"
+          ],
+          "selector": "0xc87b56dd",
+          "type": "function"
+        },
+        "transferFrom(address,address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0x23b872dd",
+          "type": "function"
+        }
+      },
+      "origin": "test_or_script",
+      "target": {
+        "contract": "LocalCollection",
+        "instance": "local-collection",
+        "source": "test/LocalCollection.t.sol",
+        "version": "oz-5.2.0"
+      },
+      "unresolved_links": []
+    },
+    {
+      "assumptions": [
+        "Exact transfers preserve repeated IDs and their order in batch receipts."
+      ],
+      "bindings": {
+        "balanceOf(address,uint256)": {
+          "callback": [
+            "ERC1155Receiver.onERC1155BatchReceived",
+            "ERC1155Receiver.onERC1155Received"
+          ],
+          "observation": [
+            "ERC1155Handler.checkModel"
+          ]
+        },
+        "balanceOfBatch(address[],uint256[])": {
+          "observation": [
+            "ERC1155Handler.checkModel"
+          ]
+        },
+        "isApprovedForAll(address,address)": {
+          "observation": [
+            "ERC1155Handler.checkModel"
+          ]
+        },
+        "safeBatchTransferFrom(address,address,uint256[],uint256[],bytes)": {
+          "action": [
+            "ERC1155Handler.receiveBatch",
+            "ERC1155Handler.revoke",
+            "ERC1155Handler.transferBatch"
+          ]
+        },
+        "safeTransferFrom(address,address,uint256,uint256,bytes)": {
+          "action": [
+            "ERC1155Handler.receiveSingle",
+            "ERC1155Handler.revoke",
+            "ERC1155Handler.transfer"
+          ]
+        },
+        "setApprovalForAll(address,bool)": {
+          "action": [
+            "ERC1155Handler.receiveBatch",
+            "ERC1155Handler.receiveSingle",
+            "ERC1155Handler.revoke",
+            "ERC1155Handler.transferBatch"
+          ]
+        }
+      },
+      "errors": {
+        "ERC1155InsufficientBalance(address,uint256,uint256,uint256)": "0x03dee4c5",
+        "ERC1155InvalidApprover(address)": "0x3e31884e",
+        "ERC1155InvalidArrayLength(uint256,uint256)": "0x5b059991",
+        "ERC1155InvalidOperator(address)": "0xced3e100",
+        "ERC1155InvalidReceiver(address)": "0x57f447ce",
+        "ERC1155InvalidSender(address)": "0x01a83514",
+        "ERC1155MissingApprovalForAll(address,address)": "0xe237d922"
+      },
+      "events": {
+        "ApprovalForAll(address,address,bool)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            false
+          ]
+        },
+        "TransferBatch(address,address,address,uint256[],uint256[])": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        "TransferSingle(address,address,address,uint256,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        "URI(string,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            false,
+            true
+          ]
+        }
+      },
+      "kind": "deployable",
+      "operations": {
+        "balanceOf(address,uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x00fdd58e",
+          "type": "function"
+        },
+        "balanceOfBatch(address[],uint256[])": {
+          "mutability": "view",
+          "outputs": [
+            "uint256[]"
+          ],
+          "selector": "0x4e1273f4",
+          "type": "function"
+        },
+        "constructor(address[],uint256[])": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": null,
+          "type": "constructor"
+        },
+        "isApprovedForAll(address,address)": {
+          "mutability": "view",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0xe985e9c5",
+          "type": "function"
+        },
+        "safeBatchTransferFrom(address,address,uint256[],uint256[],bytes)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0x2eb2c2d6",
+          "type": "function"
+        },
+        "safeTransferFrom(address,address,uint256,uint256,bytes)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0xf242432a",
+          "type": "function"
+        },
+        "setApprovalForAll(address,bool)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0xa22cb465",
+          "type": "function"
+        },
+        "supportsInterface(bytes4)": {
+          "mutability": "view",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0x01ffc9a7",
+          "type": "function"
+        },
+        "uri(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "string"
+          ],
+          "selector": "0x0e89341c",
+          "type": "function"
+        }
+      },
+      "origin": "test_or_script",
+      "target": {
+        "contract": "LocalInventory",
+        "instance": "local-inventory",
+        "source": "test/LocalInventory.t.sol",
+        "version": "oz-5.2.0"
+      },
+      "unresolved_links": []
+    },
+    {
+      "assumptions": [
+        "LocalTokenTest uses exact transfers and a fixed supply.",
+        "Maximum approvals do not decrease on spend."
+      ],
+      "bindings": {
+        "allowance(address,address)": {
+          "observation": [
+            "ERC20Handler.checkModel"
+          ]
+        },
+        "approve(address,uint256)": {
+          "action": [
+            "ERC20Handler.revoke",
+            "ERC20Handler.spendFinite",
+            "ERC20Handler.spendMax"
+          ]
+        },
+        "balanceOf(address)": {
+          "observation": [
+            "ERC20Handler.checkModel"
+          ]
+        },
+        "totalSupply()": {
+          "observation": [
+            "ERC20Handler.checkModel"
+          ]
+        },
+        "transfer(address,uint256)": {
+          "action": [
+            "ERC20Handler.transfer",
+            "ERC20Handler.transferEdges"
+          ],
+          "setup": [
+            "LocalTokenTest.setUp"
+          ]
+        },
+        "transferFrom(address,address,uint256)": {
+          "action": [
+            "ERC20Handler.revoke",
+            "ERC20Handler.spendFinite",
+            "ERC20Handler.spendMax"
+          ]
+        }
+      },
+      "errors": {
+        "ERC20InsufficientAllowance(address,uint256,uint256)": "0xfb8f41b2",
+        "ERC20InsufficientBalance(address,uint256,uint256)": "0xe450d38c",
+        "ERC20InvalidApprover(address)": "0xe602df05",
+        "ERC20InvalidReceiver(address)": "0xec442f05",
+        "ERC20InvalidSender(address)": "0x96c6fd1e",
+        "ERC20InvalidSpender(address)": "0x94280d62"
+      },
+      "events": {
+        "Approval(address,address,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            false
+          ]
+        },
+        "Transfer(address,address,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            false
+          ]
+        }
+      },
+      "kind": "deployable",
+      "operations": {
+        "allowance(address,address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xdd62ed3e",
+          "type": "function"
+        },
+        "approve(address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0x095ea7b3",
+          "type": "function"
+        },
+        "balanceOf(address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x70a08231",
+          "type": "function"
+        },
+        "constructor()": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": null,
+          "type": "constructor"
+        },
+        "decimals()": {
+          "mutability": "pure",
+          "outputs": [
+            "uint8"
+          ],
+          "selector": "0x313ce567",
+          "type": "function"
+        },
+        "name()": {
+          "mutability": "view",
+          "outputs": [
+            "string"
+          ],
+          "selector": "0x06fdde03",
+          "type": "function"
+        },
+        "symbol()": {
+          "mutability": "view",
+          "outputs": [
+            "string"
+          ],
+          "selector": "0x95d89b41",
+          "type": "function"
+        },
+        "totalSupply()": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x18160ddd",
+          "type": "function"
+        },
+        "transfer(address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0xa9059cbb",
+          "type": "function"
+        },
+        "transferFrom(address,address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0x23b872dd",
+          "type": "function"
+        }
+      },
+      "origin": "test_or_script",
+      "target": {
+        "contract": "LocalAsset",
+        "instance": "local-token",
+        "source": "test/LocalVault.t.sol",
+        "version": "oz-5.2.0"
+      },
+      "unresolved_links": []
+    },
+    {
+      "assumptions": [
+        "A donation moves LocalAsset tokens. It does not transfer LocalVault shares.",
+        "The vault holds assets directly and permits immediate redemption."
+      ],
+      "bindings": {
+        "approve(address,uint256)": {
+          "setup": [
+            "ERC4626Campaign._prepareHandler"
+          ]
+        },
+        "balanceOf(address)": {
+          "observation": [
+            "ERC4626Campaign.invariant_vaultAccounting"
+          ]
+        },
+        "constructor(address)": {
+          "setup": [
+            "LocalVaultTest.setUp"
+          ]
+        },
+        "convertToAssets(uint256)": {
+          "observation": [
+            "VaultHandler.checkConversions"
+          ]
+        },
+        "convertToShares(uint256)": {
+          "observation": [
+            "VaultHandler.checkConversions"
+          ]
+        },
+        "deposit(uint256,address)": {
+          "action": [
+            "VaultHandler.deposit"
+          ],
+          "setup": [
+            "LocalVaultTest.setUp"
+          ]
+        },
+        "mint(uint256,address)": {
+          "action": [
+            "VaultHandler.mint"
+          ]
+        },
+        "redeem(uint256,address,address)": {
+          "action": [
+            "VaultHandler.redeem"
+          ],
+          "closeout": [
+            "VaultHandler.closePositions"
+          ]
+        },
+        "totalAssets()": {
+          "observation": [
+            "ERC4626Campaign.invariant_vaultAccounting"
+          ]
+        },
+        "totalSupply()": {
+          "observation": [
+            "ERC4626Campaign.invariant_vaultAccounting"
+          ]
+        },
+        "transfer(address,uint256)": {
+          "unmodeled": "No action transfers existing shares between holders."
+        },
+        "transferFrom(address,address,uint256)": {
+          "unmodeled": "Delegated exits burn shares instead of transferring them."
+        },
+        "withdraw(uint256,address,address)": {
+          "action": [
+            "VaultHandler.withdraw"
+          ]
+        }
+      },
+      "errors": {
+        "ERC20InsufficientAllowance(address,uint256,uint256)": "0xfb8f41b2",
+        "ERC20InsufficientBalance(address,uint256,uint256)": "0xe450d38c",
+        "ERC20InvalidApprover(address)": "0xe602df05",
+        "ERC20InvalidReceiver(address)": "0xec442f05",
+        "ERC20InvalidSender(address)": "0x96c6fd1e",
+        "ERC20InvalidSpender(address)": "0x94280d62",
+        "ERC4626ExceededMaxDeposit(address,uint256,uint256)": "0x79012fb2",
+        "ERC4626ExceededMaxMint(address,uint256,uint256)": "0x284ff667",
+        "ERC4626ExceededMaxRedeem(address,uint256,uint256)": "0xb94abeec",
+        "ERC4626ExceededMaxWithdraw(address,uint256,uint256)": "0xfe9cceec",
+        "SafeERC20FailedOperation(address)": "0x5274afe7"
+      },
+      "events": {
+        "Approval(address,address,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            false
+          ]
+        },
+        "Deposit(address,address,uint256,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            false,
+            false
+          ]
+        },
+        "Transfer(address,address,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            false
+          ]
+        },
+        "Withdraw(address,address,address,uint256,uint256)": {
+          "anonymous": false,
+          "indexed": [
+            true,
+            true,
+            true,
+            false,
+            false
+          ]
+        }
+      },
+      "kind": "deployable",
+      "operations": {
+        "allowance(address,address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xdd62ed3e",
+          "type": "function"
+        },
+        "approve(address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0x095ea7b3",
+          "type": "function"
+        },
+        "asset()": {
+          "mutability": "view",
+          "outputs": [
+            "address"
+          ],
+          "selector": "0x38d52e0f",
+          "type": "function"
+        },
+        "balanceOf(address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x70a08231",
+          "type": "function"
+        },
+        "constructor(address)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": null,
+          "type": "constructor"
+        },
+        "convertToAssets(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x07a2d13a",
+          "type": "function"
+        },
+        "convertToShares(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xc6e6f592",
+          "type": "function"
+        },
+        "decimals()": {
+          "mutability": "view",
+          "outputs": [
+            "uint8"
+          ],
+          "selector": "0x313ce567",
+          "type": "function"
+        },
+        "deposit(uint256,address)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x6e553f65",
+          "type": "function"
+        },
+        "maxDeposit(address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x402d267d",
+          "type": "function"
+        },
+        "maxMint(address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xc63d75b6",
+          "type": "function"
+        },
+        "maxRedeem(address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xd905777e",
+          "type": "function"
+        },
+        "maxWithdraw(address)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xce96cb77",
+          "type": "function"
+        },
+        "mint(uint256,address)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x94bf804d",
+          "type": "function"
+        },
+        "name()": {
+          "mutability": "view",
+          "outputs": [
+            "string"
+          ],
+          "selector": "0x06fdde03",
+          "type": "function"
+        },
+        "previewDeposit(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xef8b30f7",
+          "type": "function"
+        },
+        "previewMint(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xb3d7f6b9",
+          "type": "function"
+        },
+        "previewRedeem(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x4cdad506",
+          "type": "function"
+        },
+        "previewWithdraw(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x0a28a477",
+          "type": "function"
+        },
+        "redeem(uint256,address,address)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xba087652",
+          "type": "function"
+        },
+        "symbol()": {
+          "mutability": "view",
+          "outputs": [
+            "string"
+          ],
+          "selector": "0x95d89b41",
+          "type": "function"
+        },
+        "totalAssets()": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x01e1d114",
+          "type": "function"
+        },
+        "totalSupply()": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0x18160ddd",
+          "type": "function"
+        },
+        "transfer(address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0xa9059cbb",
+          "type": "function"
+        },
+        "transferFrom(address,address,uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "bool"
+          ],
+          "selector": "0x23b872dd",
+          "type": "function"
+        },
+        "withdraw(uint256,address,address)": {
+          "mutability": "nonpayable",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xb460af94",
+          "type": "function"
+        }
+      },
+      "origin": "test_or_script",
+      "target": {
+        "contract": "LocalVault",
+        "instance": "local-vault",
+        "source": "test/LocalVault.t.sol",
+        "version": "oz-5.2.0"
+      },
+      "unresolved_links": []
+    }
+  ]
+}

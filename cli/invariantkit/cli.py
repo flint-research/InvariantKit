@@ -16,6 +16,32 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="invariantkit")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    mapping = commands.add_parser("map", help="Map local Solidity artifacts to reviewed actions without running Forge")
+    mapping.add_argument(
+        "artifacts", type=Path, nargs="*", default=[Path("out")], help="JSON files or directories (default: out)"
+    )
+    mapping.add_argument(
+        "--target",
+        action="append",
+        default=[],
+        metavar="SOURCE:CONTRACT",
+        help="Select an exact target. Repeat to combine.",
+    )
+    mapping.add_argument(
+        "--mapping",
+        action="append",
+        default=[],
+        type=Path,
+        help="Reviewed file or directory of mappings. Repeat to combine.",
+    )
+    mapping.add_argument("--baseline", type=Path, help="Compare against a saved JSON inventory")
+    mapping.add_argument(
+        "--strict",
+        action="store_true",
+        help="Fail for unreviewed writes, stale bindings, unresolved links or baseline changes",
+    )
+    mapping.add_argument("--format", choices=("text", "markdown", "json"), default="text")
+
     init = commands.add_parser("init", help="Generate an editable property catalog from saved Forge JSON")
     init.add_argument("forge_json", type=Path, nargs="+", help="One Forge JSON file or several disjoint shards")
     init.add_argument(
@@ -30,8 +56,8 @@ def main(argv: list[str] | None = None) -> int:
     listing = commands.add_parser("list", help="Print the property catalog as JSON")
     listing.add_argument("--definitions", type=Path)
 
-    validation = commands.add_parser("validate", help="Validate a catalog, report or coverage policy")
-    validation.add_argument("kind", choices=("definition", "result", "policy"))
+    validation = commands.add_parser("validate", help="Validate an InvariantKit JSON document")
+    validation.add_argument("kind", choices=("definition", "result", "policy", "mapping", "inventory"))
     validation.add_argument("file", type=Path)
 
     reporting = commands.add_parser("report", help="Convert saved Forge JSON results to a single report")
@@ -60,6 +86,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "validate":
             validate(args.kind, read_json(args.file))
             return 0
+
+        if args.command == "map":
+            from .inventory import build_inventory, render_inventory
+
+            result = build_inventory(args.artifacts, mappings=args.mapping, targets=args.target, baseline=args.baseline)
+            if args.format == "json":
+                sys.stdout.buffer.write(canonical_json(result))
+            else:
+                sys.stdout.write(render_inventory(result, markdown=args.format == "markdown"))
+            return int(args.strict and bool(result["issues"] or result["changes"]))
 
         if args.command == "init":
             catalog = discover_runs(map(read_json, args.forge_json), args.kind, include_selectors=not args.no_selectors)
