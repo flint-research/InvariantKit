@@ -16,6 +16,19 @@ python -m pytest
 
 The default Foundry profile runs 64 sequences of 64 calls per campaign. The `ci` profile runs 256 sequences of 128 calls. Set `FOUNDRY_PROFILE=ci` to use it. In PowerShell, set `$env:FOUNDRY_PROFILE = 'ci'`.
 
+## See which operations your tests cover
+
+Run `invariantkit map` against local build artifacts before testing. For example, from a project with an existing Forge build, inventory the project or select one contract.
+
+```sh
+invariantkit map out
+invariantkit map out --target src/Ledger.sol:Ledger --format json > ledger-inventory.json
+```
+
+Supply a reviewed mapping to distinguish randomized actions, setup calls and gaps. Add `--baseline` and `--strict` to catch new writes and removed bindings in CI. The map runs offline. It reports declared usage and leaves execution unknown.
+
+The [OpenZeppelin example](docs/operation-map.md) maps 18 writes across four contracts. It distinguishes vault share transfers from movements of the underlying token, even when their signatures match.
+
 ## Use your own Foundry tests
 
 Install the CLI with `python -m pip install .` from this checkout. In your Foundry project, run the suite once and save the tests you want to track.
@@ -296,6 +309,6 @@ Each seed gets a suite and each property gets a test case. `run` adds a case nam
 
 ## Release on GitHub
 
-The workflow checks formatting, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.2.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
+The workflow checks formatting, compares the compiled example ABIs against the reviewed inventory, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.3.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
 
 For a new property, document its units and assumptions and add a local case that fails for the expected reason. Run both test suites before tagging a release. [Security reporting](SECURITY.md)
