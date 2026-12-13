@@ -337,6 +337,48 @@
       }
     },
     {
+      "id": "erc721.collection.campaign",
+      "name": "NFT custody, permissions and safe receipt",
+      "category": "standard",
+      "adapter": "erc721",
+      "targets": [
+        {
+          "ref": "ERC721InvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "collection_owner_and_approval_model"
+      },
+      "assumptions": [
+        "The tracked IDs already exist and belong to test actors. Other IDs stay with their owners.",
+        "No minting, burning or transfer restrictions during a sequence."
+      ],
+      "actions": [
+        "transfer",
+        "transferApproved",
+        "transferAsOperator",
+        "revoke",
+        "safeTransfer"
+      ],
+      "forge": {
+        "suite": "test/invariant/ERC721.t.sol:ERC721InvariantTest",
+        "test": "invariant_collectionAccounting()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "foundry/ERC721Campaign.sol:ERC721Handler.transfer": 1,
+            "foundry/ERC721Campaign.sol:ERC721Handler.transferApproved": 1,
+            "foundry/ERC721Campaign.sol:ERC721Handler.transferAsOperator": 1,
+            "foundry/ERC721Campaign.sol:ERC721Handler.revoke": 1,
+            "foundry/ERC721Campaign.sol:ERC721Handler.safeTransfer": 1
+          },
+          "custom_errors": [
+            "MissingTokenAction"
+          ]
+        }
+      }
+    },
+    {
       "id": "lending.debt.campaign",
       "name": "Borrowing, collateral, and debt reconciliation",
       "category": "protocol",

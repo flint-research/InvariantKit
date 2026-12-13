@@ -34,11 +34,9 @@ Review and commit `catalog.json`. On later runs, reuse that file and skip `init`
 
 Each recorded selector gets a minimum of one call. Use `--no-selectors` to choose the required handlers yourself. Review the generated bindings, add any selectors the run missed, and fill in the protocol assumptions. Forge counts a handler that returns early. Check completed actions in `afterInvariant()` as the [vault campaign](test/invariant/VaultInvariant.t.sol) does.
 
-## Run the vault campaign in your project
+## Use the Foundry campaigns
 
-[ERC4626Campaign](foundry/ERC4626Campaign.sol) runs deposits, mints, withdrawals, redemptions, caller and round-trip conversion checks, and optional donations. It models actor balances and existing outside shares, checks delegated exits, then redeems all tracked positions after each sequence.
-
-Try the [standalone OpenZeppelin example](examples/openzeppelin/test/LocalVault.t.sol) after installing forge-std at the repository root. It uses a six-decimal asset, nine-decimal shares, unequal starting balances and an existing shareholder.
+Run the [OpenZeppelin examples](examples/openzeppelin/test) after installing forge-std at the repository root. Each example deploys contracts locally.
 
 ```sh
 cd examples/openzeppelin
@@ -53,6 +51,33 @@ invariantkit/=lib/invariantkit/src/
 invariantkit-foundry/=lib/invariantkit/foundry/
 ```
 
+### ERC-20 transfers
+
+Inherit [ERC20Campaign](foundry/ERC20Campaign.sol) and call `_startERC20Campaign` as in [LocalToken.t.sol](examples/openzeppelin/test/LocalToken.t.sol). Supply at least three distinct local accounts, at least one with tokens, a positive transfer cap in base units and the maximum approval policy. The campaign snapshots all actor balances and pairwise allowances, including existing approvals. It checks direct, self and zero transfers, finite and maximum approvals, delegated spending and a denied spend after revocation.
+
+Use a token with exact transfers, replaceable approvals, boolean returns and constant supply. The campaign accepts a revert or a `false` return for a denied spend and verifies the state afterwards. Fee tokens and rebases need a separate model.
+
+### ERC-721 collections
+
+Inherit [ERC721Campaign](foundry/ERC721Campaign.sol) and call `_startERC721Campaign` with at least three distinct local accounts and a nonempty array of unique, already minted IDs. The [example](examples/openzeppelin/test/LocalCollection.t.sol) includes ID zero, the largest uint256 and an untracked token. Each selected token must belong to an actor. Use accounts without code, keep other IDs stationary and disable minting and burning during the run.
+
+The campaign checks ownership, balances, token approvals and operator permissions after each action. It exercises self-transfers, delegated transfers and revoked permissions. A test receiver first rejects delivery, then verifies custody and cleared approval during receipt. The handler also checks the callback count, operator, sender, ID and data before transferring the token onward.
+
+Keep both actor sets small. The handlers check every actor pair after each call. Use enough depth for all five actions to complete in each sequence. The examples use 128. For a single transfer where the recipient keeps the NFT, use the [standalone checks](src/erc721/ERC721Checks.sol).
+
+```solidity
+import {ERC721Checks, IERC721State} from "invariantkit/erc721/ERC721Checks.sol";
+
+ERC721Checks.Snapshot memory beforeTransfer =
+    ERC721Checks.capture(IERC721State(address(collection)), id, recipient);
+collection.transferFrom(beforeTransfer.owner, recipient, id);
+ERC721Checks.checkTransfer(beforeTransfer);
+```
+
+### ERC-4626 vaults
+
+[ERC4626Campaign](foundry/ERC4626Campaign.sol) runs deposits, mints, withdrawals, redemptions, caller and round-trip conversion checks, and optional donations. It models actor balances and existing outside shares, checks delegated exits, then redeems all tracked positions after each sequence. The [example](examples/openzeppelin/test/LocalVault.t.sol) uses a six-decimal asset, nine-decimal shares, unequal starting balances and an existing shareholder.
+
 Inherit `ERC4626Campaign`. Deploy your local vault and fund at least two distinct actors in `setUp()`, then call `_startVaultCampaign` as in the example. Set asset and share caps independently in base units. Set `maxDonation` to zero to disable donations. The harness approves the vault and each delegate on behalf of the local test actors. Keep those actors separate from external holders.
 
 Use this campaign for synchronous vaults with direct custody, retained fees, a common conversion rate rounded down and immediate full redemption. Yield, rebases, external fee recipients and strategy custody need a different accounting model. The [cross-contract campaign](test/invariant/VaultStrategyTreasury.t.sol) shows how to track assets held by a strategy.
@@ -63,6 +88,8 @@ If you saved a catalog before this change, the vault handler moved from `test/in
 
 | Pack | Checks and assumptions | Foundry example |
 | --- | --- | --- |
+| ERC-20 transfers | Supply, per-actor balances, finite and maximum allowances and rejected spends. | [Transfer campaign](test/invariant/ERC20.t.sol) |
+| ERC-721 | Ownership, balances, cleared approvals, operators, safe receipt and rollback. | [Collection campaign](test/invariant/ERC721.t.sol) |
 | ERC-20 allowance | Approval replacement, revocation and delegated spending. Choose whether the maximum allowance decreases on spend. | [Allowance campaign](test/invariant/Allowance.t.sol) |
 | ERC-4626 | Preview bounds, exact asset and share deltas, delegated share allowances and caller-independent conversions. Take the preview and action in the same transaction as the same caller. | [Vault campaigns](test/invariant/VaultInvariant.t.sol) |
 | Accounting | Balance changes, absolute tolerance in base units, and supply reconciliation over the full holder set. Fixtures cover fees, rebases, and transfers that return `false`. | [Token accounting](test/invariant/TokenAccounting.t.sol) |

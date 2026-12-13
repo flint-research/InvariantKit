@@ -19,6 +19,9 @@
     },
     "erc4626.fee-vault.campaign": {},
     "erc4626.fixed-rate.campaign": {},
+    "erc721.collection.campaign": {
+      "foundry/ERC721Campaign.sol:ERC721Handler.safeTransfer": 1000
+    },
     "lending.debt.campaign": {},
     "lending.liquidation.campaign": {
       "test/invariant/Liquidation.t.sol:LiquidationHandler.liquidate": 1000
