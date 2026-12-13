@@ -23,11 +23,13 @@ contract VaultHandler is CommonBase {
     error InvalidActor(address user);
     error UnfundedActor(address user);
 
-    address[] private actors;
-    VaultConfig private config;
+    address[] internal actors;
+    VaultConfig internal config;
 
     IERC4626 public immutable vault;
-    IERC20 private immutable asset;
+    IERC20 internal immutable asset;
+    uint256 public immutable outsideShares;
+    uint256 private immutable initialAssets;
 
     mapping(address => uint256) public expectedAssets;
     mapping(address => uint256) public expectedShares;
@@ -45,6 +47,8 @@ contract VaultHandler is CommonBase {
         config = config_;
         actors = actors_;
         expectedManagedAssets = asset.balanceOf(address(vault_));
+        uint256 total = expectedManagedAssets;
+        uint256 outside = vault_.totalSupply();
         for (uint256 i; i < actors_.length; ++i) {
             address user = actors_[i];
             if (
@@ -55,7 +59,31 @@ contract VaultHandler is CommonBase {
             if (balance == 0) revert UnfundedActor(user);
             expectedAssets[user] = balance;
             expectedShares[user] = vault_.balanceOf(user);
+            total += balance;
+            outside -= expectedShares[user];
         }
+        initialAssets = total;
+        outsideShares = outside;
+    }
+
+    /// @dev The same ledger is checked after individual calls and between legs of a composed action.
+    function checkAccounting() public view virtual {
+        uint256 actorAssets;
+        uint256 totalShares = outsideShares;
+        for (uint256 i; i < actors.length; ++i) {
+            address user = actors[i];
+            uint256 assets = asset.balanceOf(user);
+            uint256 shares = vault.balanceOf(user);
+            require(assets == expectedAssets[user], "actor assets");
+            require(shares == expectedShares[user], "actor shares");
+            actorAssets += assets;
+            totalShares += shares;
+        }
+        uint256 managed = asset.balanceOf(address(vault));
+        require(vault.totalAssets() == managed, "reported assets");
+        require(managed == expectedManagedAssets, "vault custody");
+        require(vault.totalSupply() == totalShares, "share supply");
+        require(managed + actorAssets == initialAssets, "conservation");
     }
 
     function actorCount() public view returns (uint256) {
@@ -71,13 +99,17 @@ contract VaultHandler is CommonBase {
         address receiver = actor(receiverSeed);
         uint256 limit = _min(vault.maxDeposit(receiver), asset.balanceOf(payer));
         uint256 assets = _amount(seed, limit, this.deposit.selector);
-        if (assets == 0) return;
+        if (assets != 0) _deposit(payer, receiver, assets);
+    }
 
+    function _deposit(address payer, address receiver, uint256 assets) internal returns (uint256 shares) {
         ERC4626Flow.Balances memory beforeAction = _balances(payer, receiver);
         vm.prank(payer);
         uint256 preview = vault.previewDeposit(assets);
+        // A composed route needs shares to move. The standalone action still tests dust deposits.
+        if (msg.sig != this.deposit.selector && preview == 0) return 0;
         vm.prank(payer);
-        uint256 shares = vault.deposit(assets, receiver);
+        shares = vault.deposit(assets, receiver);
 
         ERC4626Preview.checkDeposit(preview, shares);
         ERC4626Flow.check(ERC4626Preview.Operation.Deposit, beforeAction, _balances(payer, receiver), assets, shares);
@@ -113,14 +145,13 @@ contract VaultHandler is CommonBase {
 
         ERC4626Flow.Balances memory beforeAction = _balances(receiver, owner);
         address caller = actor(callerSeed);
-        ERC20Allowance.Snapshot memory approval =
-            ERC20Allowance.capture(IAllowanceSource(address(vault)), owner, caller);
         vm.prank(caller);
         uint256 preview = vault.previewWithdraw(assets);
+        ERC20Allowance.Snapshot memory approval = _exitApproval(owner, caller, preview);
         vm.prank(caller);
         uint256 shares = vault.withdraw(assets, receiver, owner);
 
-        ERC20Allowance.checkSpend(approval, caller == owner ? 0 : shares, config.shareApproval);
+        _checkSpend(approval, caller == owner ? 0 : shares);
         ERC4626Preview.checkWithdraw(preview, shares);
         ERC4626Flow.check(ERC4626Preview.Operation.Withdraw, beforeAction, _balances(receiver, owner), assets, shares);
         _recordExit(caller, receiver, owner, assets, shares, this.withdraw.selector);
@@ -178,16 +209,30 @@ contract VaultHandler is CommonBase {
         }
     }
 
-    function _redeem(address caller, address receiver, address owner, uint256 shares) private {
+    function _checkSpend(ERC20Allowance.Snapshot memory approval, uint256 spent) internal virtual {
+        ERC20Allowance.checkSpend(approval, spent, config.shareApproval);
+    }
+
+    function _exitApproval(address owner, address caller, uint256)
+        internal
+        virtual
+        returns (ERC20Allowance.Snapshot memory)
+    {
+        return ERC20Allowance.capture(IAllowanceSource(address(vault)), owner, caller);
+    }
+
+    function _redeem(address caller, address receiver, address owner, uint256 shares)
+        internal
+        returns (uint256 assets)
+    {
         ERC4626Flow.Balances memory beforeAction = _balances(receiver, owner);
-        ERC20Allowance.Snapshot memory approval =
-            ERC20Allowance.capture(IAllowanceSource(address(vault)), owner, caller);
+        ERC20Allowance.Snapshot memory approval = _exitApproval(owner, caller, shares);
         vm.prank(caller);
         uint256 preview = vault.previewRedeem(shares);
         vm.prank(caller);
-        uint256 assets = vault.redeem(shares, receiver, owner);
+        assets = vault.redeem(shares, receiver, owner);
 
-        ERC20Allowance.checkSpend(approval, caller == owner ? 0 : shares, config.shareApproval);
+        _checkSpend(approval, caller == owner ? 0 : shares);
         ERC4626Preview.checkRedeem(preview, assets);
         ERC4626Flow.check(ERC4626Preview.Operation.Redeem, beforeAction, _balances(receiver, owner), assets, shares);
         _recordExit(caller, receiver, owner, assets, shares, this.redeem.selector);
@@ -197,8 +242,11 @@ contract VaultHandler is CommonBase {
         expectedAssets[payer] -= assets;
         expectedShares[receiver] += shares;
         expectedManagedAssets += assets;
-        ++successes[action];
-        if (payer != receiver && shares != 0) ++thirdPartyEntries;
+        // An internal leg of a composed call does not satisfy the standalone selector.
+        if (msg.sig == action) {
+            ++successes[action];
+            if (payer != receiver && shares != 0) ++thirdPartyEntries;
+        }
     }
 
     function _recordExit(address caller, address receiver, address owner, uint256 assets, uint256 shares, bytes4 action)
@@ -207,8 +255,10 @@ contract VaultHandler is CommonBase {
         expectedAssets[receiver] += assets;
         expectedShares[owner] -= shares;
         expectedManagedAssets -= assets;
-        ++successes[action];
-        if (caller != owner) ++delegatedExits;
+        if (msg.sig == action) {
+            ++successes[action];
+            if (caller != owner) ++delegatedExits;
+        }
     }
 
     function _balances(address assetHolder, address shareHolder) private view returns (ERC4626Flow.Balances memory) {
@@ -227,7 +277,7 @@ contract VaultHandler is CommonBase {
         return 1 + (seed % capped);
     }
 
-    function _min(uint256 a, uint256 b) private pure returns (uint256) {
+    function _min(uint256 a, uint256 b) internal pure returns (uint256) {
         return a < b ? a : b;
     }
 }

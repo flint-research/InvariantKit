@@ -17,30 +17,29 @@ abstract contract ERC4626Campaign is Test {
     IERC4626 internal vault;
     VaultHandler internal handler;
     bytes4[] private requiredActions;
-    uint256 private outsideShares;
-    uint256 private initialAssets;
 
     /// @dev Call once after funding actors. Initial shares held outside the actor set must stay constant.
     function _startVaultCampaign(IERC4626 subject, address[] memory users, VaultConfig memory config) internal {
         if (address(handler) != address(0)) revert CampaignAlreadyStarted();
-        vault = subject;
-        asset = IERC20(subject.asset());
-        handler = _prepareHandler(subject, users, config);
+        _targetVaultActions(_prepareHandler(subject, users, config), config.maxDonation != 0, new bytes4[](0));
+    }
 
-        initialAssets = handler.expectedManagedAssets();
-        outsideShares = vault.totalSupply();
-        for (uint256 i; i < users.length; ++i) {
-            initialAssets += handler.expectedAssets(users[i]);
-            outsideShares -= handler.expectedShares(users[i]);
+    function _targetVaultActions(VaultHandler prepared, bool donations, bytes4[] memory extra) internal {
+        if (address(handler) != address(0)) revert CampaignAlreadyStarted();
+        handler = prepared;
+        vault = handler.vault();
+        asset = IERC20(vault.asset());
+        uint256 base = donations ? 6 : 5;
+        requiredActions = new bytes4[](base + extra.length);
+        for (uint256 i; i < extra.length; ++i) {
+            requiredActions[base + i] = extra[i];
         }
-
-        requiredActions = new bytes4[](config.maxDonation == 0 ? 5 : 6);
         requiredActions[0] = handler.deposit.selector;
         requiredActions[1] = handler.mint.selector;
         requiredActions[2] = handler.withdraw.selector;
         requiredActions[3] = handler.redeem.selector;
         requiredActions[4] = handler.checkConversions.selector;
-        if (config.maxDonation != 0) requiredActions[5] = handler.donate.selector;
+        if (donations) requiredActions[5] = handler.donate.selector;
         targetContract(address(handler));
         targetSelector(FuzzSelector({addr: address(handler), selectors: requiredActions}));
         invariant_vaultAccounting();
@@ -51,6 +50,10 @@ abstract contract ERC4626Campaign is Test {
         returns (VaultHandler prepared)
     {
         prepared = new VaultHandler(subject, users, config);
+        _approveVault(subject, users);
+    }
+
+    function _approveVault(IERC4626 subject, address[] memory users) internal {
         IERC20 token = IERC20(subject.asset());
         for (uint256 i; i < users.length; ++i) {
             vm.startPrank(users[i]);
@@ -63,23 +66,7 @@ abstract contract ERC4626Campaign is Test {
     }
 
     function invariant_vaultAccounting() public view {
-        uint256 actorAssets;
-        uint256 totalShares = outsideShares;
-        uint256 count = handler.actorCount();
-        for (uint256 i; i < count; ++i) {
-            address user = handler.actor(i);
-            uint256 assets = asset.balanceOf(user);
-            uint256 shares = vault.balanceOf(user);
-            assertEq(assets, handler.expectedAssets(user), "actor assets");
-            assertEq(shares, handler.expectedShares(user), "actor shares");
-            actorAssets += assets;
-            totalShares += shares;
-        }
-        uint256 managed = asset.balanceOf(address(vault));
-        assertEq(vault.totalAssets(), managed, "reported assets");
-        assertEq(managed, handler.expectedManagedAssets(), "vault custody");
-        assertEq(vault.totalSupply(), totalShares, "share supply");
-        assertEq(managed + actorAssets, initialAssets, "conservation");
+        handler.checkAccounting();
     }
 
     function afterInvariant() public virtual {
@@ -92,7 +79,7 @@ abstract contract ERC4626Campaign is Test {
         if (entries == 0 || exits == 0) revert InsufficientRoleCoverage(entries, exits);
 
         handler.closePositions();
-        assertEq(vault.totalSupply(), outsideShares, "unredeemed actor shares");
+        assertEq(vault.totalSupply(), handler.outsideShares(), "unredeemed actor shares");
         invariant_vaultAccounting();
     }
 }

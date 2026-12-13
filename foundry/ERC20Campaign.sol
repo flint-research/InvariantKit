@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+import {ERC20Transfer, ITransferSource} from "../src/erc20/ERC20Transfer.sol";
 import {ERC20Allowance, IAllowanceSource} from "../src/erc20/ERC20Allowance.sol";
 import {TransitionEvidence as E} from "./TransitionEvidence.sol";
 import {TokenActors, TokenCampaign} from "./TokenActors.sol";
@@ -65,8 +66,7 @@ contract ERC20Handler is TokenActors {
     }
 
     function _move(address owner, address recipient, uint256 amount) private {
-        expectedBalance[owner] -= amount;
-        expectedBalance[recipient] += amount;
+        ERC20Transfer.checkAndMove(expectedBalance, ITransferSource(address(token)), owner, recipient, amount, supply);
     }
 
     function transfer(uint256 ownerSeed, uint256 roleSeed, uint256 seed) external record {
