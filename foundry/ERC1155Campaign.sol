@@ -2,6 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {ERC1155Checks, IERC1155State} from "../src/erc1155/ERC1155Checks.sol";
+import {TransitionEvidence as E} from "./TransitionEvidence.sol";
 import {TokenActors, TokenCampaign} from "./TokenActors.sol";
 import {ERC1155Receiver} from "./ERC1155Receiver.sol";
 import {IERC1155} from "forge-std/interfaces/IERC1155.sol";
@@ -116,6 +117,7 @@ contract ERC1155Handler is TokenActors {
         token.safeTransferFrom(owner, recipient, id, value, "");
         expectedBalance[owner][id] -= value;
         expectedBalance[recipient][id] += value;
+        _observe(address(token), toSelf ? E.Outcome.NoOp : E.Outcome.Changed, checkModel);
     }
 
     function transferBatch(uint256 seed, uint256 ownerSeed, uint256 roleSeed, uint256 amountSeed, bool delegated)
@@ -169,6 +171,7 @@ contract ERC1155Handler is TokenActors {
         token.safeTransferFrom(address(receiver), recipient, id, value, "");
         expectedBalance[owner][id] -= value;
         expectedBalance[recipient][id] += value;
+        _observe(address(token), E.Outcome.Changed, checkModel);
     }
 
     function receiveBatch(uint256 seed, uint256 ownerSeed, uint256 roleSeed, bytes32 payload) external record {
@@ -194,6 +197,7 @@ contract ERC1155Handler is TokenActors {
         vm.prank(address(receiver));
         token.safeBatchTransferFrom(address(receiver), recipient, batch.ids, batch.amounts, "");
         _move(batch, recipient);
+        _observe(address(token), E.Outcome.Changed, checkModel);
     }
 
     function _checkReceipt(uint256 beforeCalls, bytes32 expected) private view {

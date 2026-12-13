@@ -2,6 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {ERC20Allowance, IAllowanceSource} from "../src/erc20/ERC20Allowance.sol";
+import {TransitionEvidence as E} from "./TransitionEvidence.sol";
 import {TokenActors, TokenCampaign} from "./TokenActors.sol";
 import {IERC20} from "forge-std/interfaces/IERC20.sol";
 
@@ -75,6 +76,7 @@ contract ERC20Handler is TokenActors {
         vm.prank(owner);
         require(token.transfer(recipient, amount), "transfer returned false");
         _move(owner, recipient, amount);
+        _observe(address(token), E.Outcome.Changed, checkModel);
     }
 
     function transferEdges(uint256 ownerSeed, uint256 roleSeed, uint256 seed) external record {
@@ -86,6 +88,7 @@ contract ERC20Handler is TokenActors {
         uint256 amount = _amount(owner, seed);
         vm.prank(owner);
         require(token.transfer(owner, amount), "self transfer returned false");
+        _observe(address(token), E.Outcome.NoOp, checkModel);
     }
 
     function spendFinite(uint256 ownerSeed, uint256 roleSeed, uint256 seed, uint256 approvalSeed) external record {
@@ -98,6 +101,7 @@ contract ERC20Handler is TokenActors {
         }
         uint256 amount = _amount(owner, seed);
         _spend(owner, spender, recipient, amount < approved ? amount : approved);
+        _observe(address(token), E.Outcome.Changed, checkModel);
     }
 
     function spendMax(uint256 ownerSeed, uint256 roleSeed, uint256 seed) external record {
@@ -105,6 +109,7 @@ contract ERC20Handler is TokenActors {
         (address spender, address recipient) = _others(owner, roleSeed);
         _approve(owner, spender, type(uint256).max);
         _spend(owner, spender, recipient, _amount(owner, seed));
+        _observe(address(token), E.Outcome.Changed, checkModel);
     }
 
     function _spend(address owner, address spender, address recipient, uint256 amount) private {
@@ -126,6 +131,7 @@ contract ERC20Handler is TokenActors {
         try token.transferFrom(owner, recipient, value) returns (bool accepted) {
             if (accepted) revert RevokedSpendAccepted();
         } catch {}
+        _observe(address(token), E.Outcome.Denied, checkModel);
     }
 
     function checkModel() public view {

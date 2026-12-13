@@ -37,6 +37,7 @@
             "../../foundry/ERC1155Campaign.sol:ERC1155Handler.receiveBatch": 1
           },
           "custom_errors": [
+            "MissingTransition",
             "MissingTokenAction"
           ]
         }
@@ -61,6 +62,7 @@
             "../../foundry/ERC20Campaign.sol:ERC20Handler.transferEdges": 1
           },
           "custom_errors": [
+            "MissingTransition",
             "MissingTokenAction"
           ]
         },
@@ -96,6 +98,7 @@
             "../../foundry/VaultHandler.sol:VaultHandler.withdraw": 1
           },
           "custom_errors": [
+            "MissingTransition",
             "InsufficientActionCoverage",
             "InsufficientRoleCoverage"
           ]
@@ -131,6 +134,7 @@
             "../../foundry/ERC721Campaign.sol:ERC721Handler.transferAsOperator": 1
           },
           "custom_errors": [
+            "MissingTransition",
             "MissingTokenAction"
           ]
         },

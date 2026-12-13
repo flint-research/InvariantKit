@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+import {TransitionEvidence as E} from "invariantkit-foundry/TransitionEvidence.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {ERC4626} from "@openzeppelin/contracts/token/ERC20/extensions/ERC4626.sol";
 import {IERC4626} from "forge-std/interfaces/IERC4626.sol";
@@ -63,8 +64,73 @@ contract LocalVaultTest is ERC4626Campaign {
         handler.withdraw(1, 2, 0, 1);
         handler.redeem(1, 0, 1, 2);
         handler.checkConversions(1, 1);
-        this.afterInvariant();
+        super.afterInvariant();
         assertEq(vault.totalSupply(), 10_000e9);
         assertEq(vault.balanceOf(address(this)), 10_000e9);
+    }
+
+    // Capture randomized exits before closeout can increase the redemption count.
+    function afterInvariant() public override {
+        E.Context memory context = E.Context(
+            "openzeppelin.erc4626",
+            "test/LocalVault.t.sol:LocalVault#local-vault@oz-5.2.0",
+            address(vault),
+            address(handler)
+        );
+        if (address(handler.vault()) != context.deployed) revert E.WrongTransitionTarget();
+        _requireFlow(
+            context,
+            handler.deposit.selector,
+            E.Check(
+                "VaultHandler.deposit",
+                "deposit(uint256,address)",
+                "payer",
+                "positive assets within balance and deposit limit",
+                "preview bound and exact asset and share deltas",
+                E.Outcome.Changed
+            )
+        );
+        _requireFlow(
+            context,
+            handler.mint.selector,
+            E.Check(
+                "VaultHandler.mint",
+                "mint(uint256,address)",
+                "payer",
+                "positive shares with affordable preview",
+                "preview bound and exact asset and share deltas",
+                E.Outcome.Changed
+            )
+        );
+        _requireFlow(
+            context,
+            handler.withdraw.selector,
+            E.Check(
+                "VaultHandler.withdraw",
+                "withdraw(uint256,address,address)",
+                "owner or delegate",
+                "positive assets within withdrawal limit",
+                "preview bound, allowance and asset and share deltas",
+                E.Outcome.Changed
+            )
+        );
+        _requireFlow(
+            context,
+            handler.redeem.selector,
+            E.Check(
+                "VaultHandler.redeem",
+                "redeem(uint256,address,address)",
+                "owner or delegate",
+                "positive shares within redemption limit",
+                "preview bound, allowance and asset and share deltas",
+                E.Outcome.Changed
+            )
+        );
+        super.afterInvariant();
+    }
+
+    function _requireFlow(E.Context memory context, bytes4 action, E.Check memory spec) private {
+        uint256 checked = handler.successes(action);
+        E.endSequence(context, spec, E.Counts(checked, checked, 0, 0, handler.skips(action)));
     }
 }

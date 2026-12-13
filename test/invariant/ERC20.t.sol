@@ -2,6 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {ERC20Campaign, ERC20Handler} from "../../foundry/ERC20Campaign.sol";
+import {TransitionEvidence as E} from "../../foundry/TransitionEvidence.sol";
 import {TokenActors, TokenCampaign} from "../../foundry/TokenActors.sol";
 import {ERC20Allowance} from "../../src/erc20/ERC20Allowance.sol";
 import {TestAsset} from "../fixtures/TestERC20.sol";
@@ -80,6 +81,45 @@ contract ERC20InvariantTest is ERC20Campaign {
         vm.mockCall(address(subject), spend, abi.encode(true));
         vm.expectRevert(ERC20Handler.RevokedSpendAccepted.selector);
         tokenHandler.revoke(0, 0, 0);
+    }
+
+    function test_checkedOutcomesExcludeSetupApprovalAndNoOps() public {
+        tokenHandler.measure(address(subject));
+        tokenHandler.transferEdges(0, 0, 0);
+        tokenHandler.revoke(0, 0, 0);
+        assertEq(tokenHandler.counts(tokenHandler.transferEdges.selector).noOp, 1);
+        assertEq(tokenHandler.counts(tokenHandler.transferEdges.selector).changed, 0);
+        assertEq(tokenHandler.counts(tokenHandler.revoke.selector).denied, 1);
+        assertEq(tokenHandler.counts(tokenHandler.revoke.selector).changed, 0);
+        assertEq(tokenHandler.counts(IERC20.approve.selector).attempts, 0);
+        assertEq(tokenHandler.counts(tokenHandler.transfer.selector).changed, 0);
+        tokenHandler.transfer(0, 0, 0);
+        assertEq(tokenHandler.counts(tokenHandler.transfer.selector).changed, 1);
+    }
+
+    function test_wrongAssetIsRejectedEvenWithMatchingSelector() public {
+        tokenHandler.measure(address(new TestAsset()));
+        vm.expectRevert(E.WrongTransitionTarget.selector);
+        tokenHandler.transfer(0, 0, 0);
+        assertEq(tokenHandler.counts(tokenHandler.transfer.selector).attempts, 0);
+        assertEq(subject.balanceOf(users[0]), 100);
+    }
+
+    function test_successfulReturnWithoutMovementFailsBeforeCredit() public {
+        tokenHandler.measure(address(subject));
+        vm.mockCall(address(subject), abi.encodeWithSelector(IERC20.transfer.selector), abi.encode(true));
+        vm.expectPartialRevert(ERC20Handler.BalanceMismatch.selector);
+        tokenHandler.transfer(0, 0, 0);
+        assertEq(tokenHandler.counts(tokenHandler.transfer.selector).changed, 0);
+    }
+
+    function test_denialWithUnexpectedStateFailsBeforeCredit() public {
+        tokenHandler.measure(address(subject));
+        vm.prank(users[1]);
+        subject.transfer(users[2], 1);
+        vm.expectPartialRevert(ERC20Handler.BalanceMismatch.selector);
+        tokenHandler.revoke(0, 0, 0);
+        assertEq(tokenHandler.counts(tokenHandler.revoke.selector).denied, 0);
     }
 
     function test_requiresEveryAction() public {

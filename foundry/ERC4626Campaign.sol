@@ -82,7 +82,7 @@ abstract contract ERC4626Campaign is Test {
         assertEq(managed + actorAssets, initialAssets, "conservation");
     }
 
-    function afterInvariant() public {
+    function afterInvariant() public virtual {
         for (uint256 i; i < requiredActions.length; ++i) {
             bytes4 action = requiredActions[i];
             if (handler.successes(action) == 0) revert InsufficientActionCoverage(action, handler.skips(action));

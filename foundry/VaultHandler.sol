@@ -26,7 +26,7 @@ contract VaultHandler is CommonBase {
     address[] private actors;
     VaultConfig private config;
 
-    IERC4626 private immutable vault;
+    IERC4626 public immutable vault;
     IERC20 private immutable asset;
 
     mapping(address => uint256) public expectedAssets;
