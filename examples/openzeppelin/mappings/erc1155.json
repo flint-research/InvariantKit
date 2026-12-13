@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "source": "test/LocalInventory.t.sol",
+    "contract": "LocalInventory",
+    "instance": "local-inventory",
+    "version": "oz-5.2.0"
+  },
+  "assumptions": ["Exact transfers preserve repeated IDs and their order in batch receipts."],
+  "bindings": {
+    "safeBatchTransferFrom(address,address,uint256[],uint256[],bytes)": {
+      "action": ["ERC1155Handler.transferBatch", "ERC1155Handler.revoke", "ERC1155Handler.receiveBatch"]
+    },
+    "safeTransferFrom(address,address,uint256,uint256,bytes)": {
+      "action": ["ERC1155Handler.transfer", "ERC1155Handler.revoke", "ERC1155Handler.receiveSingle"]
+    },
+    "setApprovalForAll(address,bool)": {
+      "action": [
+        "ERC1155Handler.transferBatch", "ERC1155Handler.revoke", "ERC1155Handler.receiveSingle", "ERC1155Handler.receiveBatch"
+      ]
+    },
+    "balanceOf(address,uint256)": {
+      "observation": ["ERC1155Handler.checkModel"],
+      "callback": ["ERC1155Receiver.onERC1155Received", "ERC1155Receiver.onERC1155BatchReceived"]
+    },
+    "balanceOfBatch(address[],uint256[])": {"observation": ["ERC1155Handler.checkModel"]},
+    "isApprovedForAll(address,address)": {"observation": ["ERC1155Handler.checkModel"]}
+  }
+}

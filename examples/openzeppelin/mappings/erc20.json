@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "source": "test/LocalVault.t.sol",
+    "contract": "LocalAsset",
+    "instance": "local-token",
+    "version": "oz-5.2.0"
+  },
+  "assumptions": [
+    "LocalTokenTest uses exact transfers and a fixed supply.",
+    "Maximum approvals do not decrease on spend."
+  ],
+  "bindings": {
+    "approve(address,uint256)": {
+      "action": ["ERC20Handler.spendFinite", "ERC20Handler.spendMax", "ERC20Handler.revoke"]
+    },
+    "transfer(address,uint256)": {
+      "setup": ["LocalTokenTest.setUp"],
+      "action": ["ERC20Handler.transfer", "ERC20Handler.transferEdges"]
+    },
+    "transferFrom(address,address,uint256)": {
+      "action": ["ERC20Handler.spendFinite", "ERC20Handler.spendMax", "ERC20Handler.revoke"]
+    },
+    "allowance(address,address)": {"observation": ["ERC20Handler.checkModel"]},
+    "balanceOf(address)": {"observation": ["ERC20Handler.checkModel"]},
+    "totalSupply()": {"observation": ["ERC20Handler.checkModel"]}
+  }
+}

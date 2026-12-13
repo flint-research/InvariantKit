@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "target": {
+    "source": "test/LocalVault.t.sol",
+    "contract": "LocalVault",
+    "instance": "local-vault",
+    "version": "oz-5.2.0"
+  },
+  "assumptions": [
+    "The vault holds assets directly and permits immediate redemption.",
+    "A donation moves LocalAsset tokens. It does not transfer LocalVault shares."
+  ],
+  "bindings": {
+    "constructor(address)": {"setup": ["LocalVaultTest.setUp"]},
+    "approve(address,uint256)": {"setup": ["ERC4626Campaign._prepareHandler"]},
+    "deposit(uint256,address)": {"setup": ["LocalVaultTest.setUp"], "action": ["VaultHandler.deposit"]},
+    "mint(uint256,address)": {"action": ["VaultHandler.mint"]},
+    "redeem(uint256,address,address)": {"action": ["VaultHandler.redeem"], "closeout": ["VaultHandler.closePositions"]},
+    "transfer(address,uint256)": {"unmodeled": "No action transfers existing shares between holders."},
+    "transferFrom(address,address,uint256)": {"unmodeled": "Delegated exits burn shares instead of transferring them."},
+    "withdraw(uint256,address,address)": {"action": ["VaultHandler.withdraw"]},
+    "convertToShares(uint256)": {"observation": ["VaultHandler.checkConversions"]},
+    "convertToAssets(uint256)": {"observation": ["VaultHandler.checkConversions"]},
+    "totalSupply()": {"observation": ["ERC4626Campaign.invariant_vaultAccounting"]},
+    "totalAssets()": {"observation": ["ERC4626Campaign.invariant_vaultAccounting"]},
+    "balanceOf(address)": {"observation": ["ERC4626Campaign.invariant_vaultAccounting"]}
+  }
+}
