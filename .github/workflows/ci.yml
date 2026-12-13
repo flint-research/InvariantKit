@@ -33,17 +33,21 @@ jobs:
           forge fmt --check foundry
           python -m pytest
           invariantkit validate policy ci/coverage.json
-      - name: Run the standalone OpenZeppelin vault campaign
+      - name: Run the standalone OpenZeppelin campaigns across three seeds
+        id: examples
         working-directory: examples/openzeppelin
         env:
           FOUNDRY_PROFILE: default
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           forge fmt --check
-          forge test --json > "$RUNNER_TEMP/vault.json"
-          invariantkit init "$RUNNER_TEMP/vault.json" > "$RUNNER_TEMP/vault-catalog.json"
-          invariantkit report "$RUNNER_TEMP/vault.json" --definitions "$RUNNER_TEMP/vault-catalog.json" > "$RUNNER_TEMP/vault-report.json"
-          invariantkit summary "$RUNNER_TEMP/vault-report.json" --format markdown >> "$GITHUB_STEP_SUMMARY"
+          bash verify.sh markdown >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.examples.outcome != 'skipped' }}
+        with:
+          name: openzeppelin-reports
+          path: examples/openzeppelin/out/reports/*.json
+          if-no-files-found: warn
       - name: Run Foundry suite
         id: forge
         run: |

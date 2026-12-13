@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "invariant": {
+    "min_runs": 64,
+    "min_calls": 8192,
+    "max_revert_bps": 0,
+    "max_discard_bps": 0,
+    "min_returns_per_selector": 100
+  },
+  "required_properties": {
+    "openzeppelin.erc20": {},
+    "openzeppelin.erc4626": {},
+    "openzeppelin.erc721": {}
+  }
+}
