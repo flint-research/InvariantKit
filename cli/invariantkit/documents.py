@@ -5,6 +5,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from jsonschema import Draft202012Validator
+from referencing import Registry, Resource
 
 MAX_INPUT_BYTES = 64 * 1024 * 1024
 
@@ -41,6 +42,10 @@ def read_json(path: Path):
     if len(data) > MAX_INPUT_BYTES:
         raise DocumentError("JSON input exceeds 64 MiB")
 
+    return decode_json(data)
+
+
+def decode_json(data):
     try:
         return json.loads(
             data, object_pairs_hook=_unique_object, parse_float=_finite_float, parse_constant=_reject_constant
@@ -62,7 +67,12 @@ def _resource(folder: str, filename: str):
 def _validator(kind: str):
     schema = _resource("schemas", f"{kind}.schema.json")
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema)
+    # Resolve shared target definitions from the wheel, never from a network location.
+    registry = Registry()
+    if kind == "inventory":
+        mapping = _resource("schemas", "mapping.schema.json")
+        registry = registry.with_resource(mapping["$id"], Resource.from_contents(mapping))
+    return Draft202012Validator(schema, registry=registry)
 
 
 def _validate_result(row) -> None:
@@ -124,6 +134,15 @@ def validate(kind: str, data) -> None:
     if error is not None:
         path = ascii(list(error.absolute_path))[:160]
         raise DocumentError(f"invalid {kind} at {path} ({error.validator})")
+
+    if kind in {"inventory", "mapping"}:
+        from .inventory import validate_inventory, validate_mapping
+
+        if kind == "inventory":
+            validate_inventory(data)
+        else:
+            validate_mapping(data)
+        return
 
     if kind == "policy":
         groups = [data.get("invariant", {}), data.get("fuzz", {}), *data.get("required_properties", {}).values()]
