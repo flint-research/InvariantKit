@@ -68,9 +68,10 @@ jobs:
         run: |
           invariantkit matrix --definitions catalog.json --policy coverage.json \
             --plan transitions.json --inventory inventory.json \
-            0x20=out/reports/0x20.json --evidence 0x20=out/reports/evidence/0x20.json \
-            0x721=out/reports/0x721.json --evidence 0x721=out/reports/evidence/0x721.json \
-            0x4626=out/reports/0x4626.json --evidence 0x4626=out/reports/evidence/0x4626.json \
+            0x20=out/reports/0x20.json 0x721=out/reports/0x721.json 0x4626=out/reports/0x4626.json \
+            --evidence 0x20=out/reports/evidence/0x20.json \
+            --evidence 0x721=out/reports/evidence/0x721.json \
+            --evidence 0x4626=out/reports/evidence/0x4626.json \
             --format junit > out/reports/transitions.xml
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.examples.outcome != 'skipped' }}
