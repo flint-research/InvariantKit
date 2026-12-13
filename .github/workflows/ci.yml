@@ -60,13 +60,26 @@ jobs:
           FOUNDRY_PROFILE: default
         run: |
           invariantkit run --definitions catalog.json --policy coverage.json \
+            --plan transitions.json --inventory inventory.json \
             --seed 0x20 --seed 0x721 --seed 0x4626 --out-dir out/reports \
             --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Recheck saved transition evidence and export JUnit
+        working-directory: examples/openzeppelin
+        run: |
+          invariantkit matrix --definitions catalog.json --policy coverage.json \
+            --plan transitions.json --inventory inventory.json \
+            0x20=out/reports/0x20.json --evidence 0x20=out/reports/evidence/0x20.json \
+            0x721=out/reports/0x721.json --evidence 0x721=out/reports/evidence/0x721.json \
+            0x4626=out/reports/0x4626.json --evidence 0x4626=out/reports/evidence/0x4626.json \
+            --format junit > out/reports/transitions.xml
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.examples.outcome != 'skipped' }}
         with:
           name: openzeppelin-reports
-          path: examples/openzeppelin/out/reports/*.json
+          path: |
+            examples/openzeppelin/out/reports/*.json
+            examples/openzeppelin/out/reports/evidence/*.json
+            examples/openzeppelin/out/reports/transitions.xml
           if-no-files-found: warn
       - name: Run Foundry suite
         id: forge

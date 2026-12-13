@@ -29,6 +29,18 @@ Supply a reviewed mapping to distinguish randomized actions, setup calls and gap
 
 The [OpenZeppelin example](docs/operation-map.md) maps 18 writes across four contracts. It distinguishes vault share transfers from movements of the underlying token, even when their signatures match.
 
+## Check what changed in each sequence
+
+The [transition evidence guide](docs/transition-evidence.md) shows how to count verified state changes, denials, intentional no-ops and skipped inputs separately. The examples enforce 16 checks across four campaigns. With the examples built, run this from `examples/openzeppelin`.
+
+```sh
+invariantkit run --definitions catalog.json --policy coverage.json \
+  --plan transitions.json --inventory inventory.json \
+  --seed 0x20 --seed 0x721 --seed 0x4626 --out-dir out/reports
+```
+
+Each seed gets a version 1.0 report and a companion in `out/reports/evidence/`. A missing transition on any seed fails the check. The original call and return policies still work on their own.
+
 ## Use your own Foundry tests
 
 Install the CLI with `python -m pip install .` from this checkout. In your Foundry project, run the suite once and save the tests you want to track.
@@ -309,6 +321,6 @@ Each seed gets a suite and each property gets a test case. `run` adds a case nam
 
 ## Release on GitHub
 
-The workflow checks formatting, compares the compiled example ABIs against the reviewed inventory, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.3.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
+The workflow checks formatting, compares the compiled example ABIs against the reviewed inventory, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.4.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
 
 For a new property, document its units and assumptions and add a local case that fails for the expected reason. Run both test suites before tagging a release. [Security reporting](SECURITY.md)
