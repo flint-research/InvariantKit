@@ -180,7 +180,9 @@ invariantkit matrix 0x20=out/reports/0x20.json 0x721=out/reports/0x721.json \
   0x4626=out/reports/0x4626.json --policy coverage.json --format markdown
 ```
 
-For your own suite, generate one report per seed with `forge test --fuzz-seed 0x20 --json` and `invariantkit report` as above. Keep Forge's exit status as well. A catalog may cover only part of the suite. Run `invariantkit matrix first=first.json second=second.json` with at least two reports. Labels are supplied by the caller. The reports cannot prove which seeds or commits produced them.
+For your own suite, generate one report per seed with `forge test --fuzz-seed 0x20 --json` and `invariantkit report` as above. Keep Forge's exit status as well. A catalog may cover only part of the suite. Run `invariantkit matrix first=first.json second=second.json` with at least two reports. The caller supplies the labels. Reports cannot prove which seeds or commits produced them.
+
+Forge can replay a previous failure before starting another seed. The script gives each run its own temporary failure directories with `FOUNDRY_INVARIANT_FAILURE_PERSIST_DIR` and `FOUNDRY_FUZZ_FAILURE_PERSIST_DIR`. It keeps the normalized reports and removes the temporary files on exit. To investigate a failing seed, rerun it directly with Forge.
 
 The table shows how many times each property passed and the range of runs and calls. The details identify the affected labels. Use `--format json` for individual counts, reasons and policy violations. Every run must pass independently. With `--policy`, extra calls on one seed cannot compensate for a shortfall on another.
 
