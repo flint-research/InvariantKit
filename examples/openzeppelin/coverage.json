@@ -8,6 +8,9 @@
     "min_returns_per_selector": 100
   },
   "required_properties": {
+    "openzeppelin.erc1155": {
+      "../../foundry/ERC1155Campaign.sol:ERC1155Handler.receiveBatch": 300
+    },
     "openzeppelin.erc20": {},
     "openzeppelin.erc4626": {},
     "openzeppelin.erc721": {}

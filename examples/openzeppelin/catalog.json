@@ -1,6 +1,48 @@
 {
   "definitions": [
     {
+      "id": "openzeppelin.erc1155",
+      "name": "Multi-token balances, batches and receiver callbacks",
+      "category": "standard",
+      "adapter": "erc1155",
+      "targets": [
+        {
+          "ref": "LocalInventoryTest"
+        }
+      ],
+      "assertion": {
+        "kind": "multi_token_accounting"
+      },
+      "assumptions": [
+        "Transfers move exact amounts without minting or burning.",
+        "The receiver accepts a single callback for each batch, including repeated IDs."
+      ],
+      "actions": [
+        "transfer",
+        "transferBatch",
+        "revoke",
+        "receiveSingle",
+        "receiveBatch"
+      ],
+      "forge": {
+        "suite": "test/LocalInventory.t.sol:LocalInventoryTest",
+        "test": "invariant_multiTokenAccounting()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "../../foundry/ERC1155Campaign.sol:ERC1155Handler.transfer": 1,
+            "../../foundry/ERC1155Campaign.sol:ERC1155Handler.transferBatch": 1,
+            "../../foundry/ERC1155Campaign.sol:ERC1155Handler.revoke": 1,
+            "../../foundry/ERC1155Campaign.sol:ERC1155Handler.receiveSingle": 1,
+            "../../foundry/ERC1155Campaign.sol:ERC1155Handler.receiveBatch": 1
+          },
+          "custom_errors": [
+            "MissingTokenAction"
+          ]
+        }
+      }
+    },
+    {
       "adapter": "erc20",
       "assertion": {
         "kind": "forge_invariant"
