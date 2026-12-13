@@ -1,0 +1,19 @@
+[profile.default]
+solc = "0.8.20"
+libs = ["node_modules", "../../dependencies"]
+allow_paths = ["../../foundry", "../../src"]
+auto_detect_remappings = false
+remappings = [
+    "forge-std/=../../dependencies/forge-std-1.9.7/src/",
+    "invariantkit/=../../src/",
+    "invariantkit-foundry/=../../foundry/",
+    "@openzeppelin/=node_modules/@openzeppelin/"
+]
+
+[profile.default.fuzz]
+seed = "0x0000000000000000000000000000000000000000000000000000000000004626"
+
+[profile.default.invariant]
+runs = 64
+depth = 128
+fail_on_revert = true

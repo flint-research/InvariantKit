@@ -165,6 +165,90 @@
       }
     },
     {
+      "id": "erc20.allowance.campaign",
+      "name": "Delegated spending and revocation",
+      "category": "standard",
+      "adapter": "erc20",
+      "targets": [
+        {
+          "ref": "AllowanceInvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "allowance_reconciliation"
+      },
+      "assumptions": [
+        "Approvals replace the previous value. Maximum approvals do not decrease.",
+        "The owner is funded for every spend. Transfers have no fee or rebase."
+      ],
+      "actions": [
+        "approve",
+        "revoke",
+        "spend",
+        "spendUnlimited"
+      ],
+      "forge": {
+        "suite": "test/invariant/Allowance.t.sol:AllowanceInvariantTest",
+        "test": "invariant_allowancesAndBalancesMatchModel()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "test/invariant/Allowance.t.sol:AllowanceHandler.approve": 1,
+            "test/invariant/Allowance.t.sol:AllowanceHandler.revoke": 1,
+            "test/invariant/Allowance.t.sol:AllowanceHandler.spend": 1,
+            "test/invariant/Allowance.t.sol:AllowanceHandler.spendUnlimited": 1
+          },
+          "zero_assertions": [
+            "no finite spend",
+            "no unlimited spend",
+            "no rejected spend after revocation"
+          ]
+        }
+      }
+    },
+    {
+      "id": "erc20.transfers.campaign",
+      "name": "Actor balances, delegated transfers and revocation",
+      "category": "standard",
+      "adapter": "erc20",
+      "targets": [
+        {
+          "ref": "ERC20InvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "actor_balance_and_allowance_model"
+      },
+      "assumptions": [
+        "Transfers move the exact amount, return a boolean and leave supply unchanged.",
+        "Maximum approvals persist. Only the test actors move funds."
+      ],
+      "actions": [
+        "transfer",
+        "transferEdges",
+        "spendFinite",
+        "spendMax",
+        "revoke"
+      ],
+      "forge": {
+        "suite": "test/invariant/ERC20.t.sol:ERC20InvariantTest",
+        "test": "invariant_tokenAccounting()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "foundry/ERC20Campaign.sol:ERC20Handler.transfer": 1,
+            "foundry/ERC20Campaign.sol:ERC20Handler.transferEdges": 1,
+            "foundry/ERC20Campaign.sol:ERC20Handler.spendFinite": 1,
+            "foundry/ERC20Campaign.sol:ERC20Handler.spendMax": 1,
+            "foundry/ERC20Campaign.sol:ERC20Handler.revoke": 1
+          },
+          "custom_errors": [
+            "MissingTokenAction"
+          ]
+        }
+      }
+    },
+    {
       "id": "erc4626.fee-vault.campaign",
       "name": "Fee vault transitions and accounting",
       "category": "protocol",
@@ -178,7 +262,8 @@
         "kind": "vault_transitions"
       },
       "assumptions": [
-        "The fixture retains entry and exit fees and models direct donations."
+        "The fixture retains entry and exit fees and models direct donations.",
+        "Delegated exits spend shares. Maximum approvals do not decrease."
       ],
       "actions": [
         "checkConversions",
@@ -194,12 +279,12 @@
         "kind": "invariant",
         "coverage": {
           "required_calls": {
-            "test/invariant/VaultHandler.sol:VaultHandler.checkConversions": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.deposit": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.donate": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.mint": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.redeem": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.withdraw": 1
+            "foundry/VaultHandler.sol:VaultHandler.checkConversions": 1,
+            "foundry/VaultHandler.sol:VaultHandler.deposit": 1,
+            "foundry/VaultHandler.sol:VaultHandler.donate": 1,
+            "foundry/VaultHandler.sol:VaultHandler.mint": 1,
+            "foundry/VaultHandler.sol:VaultHandler.redeem": 1,
+            "foundry/VaultHandler.sol:VaultHandler.withdraw": 1
           },
           "custom_errors": [
             "InsufficientActionCoverage",
@@ -222,7 +307,8 @@
         "kind": "vault_transitions"
       },
       "assumptions": [
-        "The fixture uses a fixed one-to-one asset and share exchange rate."
+        "The fixture uses a fixed one-to-one asset and share exchange rate.",
+        "Delegated exits spend shares. Maximum approvals do not decrease."
       ],
       "actions": [
         "checkConversions",
@@ -237,15 +323,57 @@
         "kind": "invariant",
         "coverage": {
           "required_calls": {
-            "test/invariant/VaultHandler.sol:VaultHandler.checkConversions": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.deposit": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.mint": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.redeem": 1,
-            "test/invariant/VaultHandler.sol:VaultHandler.withdraw": 1
+            "foundry/VaultHandler.sol:VaultHandler.checkConversions": 1,
+            "foundry/VaultHandler.sol:VaultHandler.deposit": 1,
+            "foundry/VaultHandler.sol:VaultHandler.mint": 1,
+            "foundry/VaultHandler.sol:VaultHandler.redeem": 1,
+            "foundry/VaultHandler.sol:VaultHandler.withdraw": 1
           },
           "custom_errors": [
             "InsufficientActionCoverage",
             "InsufficientRoleCoverage"
+          ]
+        }
+      }
+    },
+    {
+      "id": "erc721.collection.campaign",
+      "name": "NFT custody, permissions and safe receipt",
+      "category": "standard",
+      "adapter": "erc721",
+      "targets": [
+        {
+          "ref": "ERC721InvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "collection_owner_and_approval_model"
+      },
+      "assumptions": [
+        "The tracked IDs already exist and belong to test actors. Other IDs stay with their owners.",
+        "No minting, burning or transfer restrictions during a sequence."
+      ],
+      "actions": [
+        "transfer",
+        "transferApproved",
+        "transferAsOperator",
+        "revoke",
+        "safeTransfer"
+      ],
+      "forge": {
+        "suite": "test/invariant/ERC721.t.sol:ERC721InvariantTest",
+        "test": "invariant_collectionAccounting()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "foundry/ERC721Campaign.sol:ERC721Handler.transfer": 1,
+            "foundry/ERC721Campaign.sol:ERC721Handler.transferApproved": 1,
+            "foundry/ERC721Campaign.sol:ERC721Handler.transferAsOperator": 1,
+            "foundry/ERC721Campaign.sol:ERC721Handler.revoke": 1,
+            "foundry/ERC721Campaign.sol:ERC721Handler.safeTransfer": 1
+          },
+          "custom_errors": [
+            "MissingTokenAction"
           ]
         }
       }
@@ -293,6 +421,46 @@
       }
     },
     {
+      "id": "lending.liquidation.campaign",
+      "name": "Liquidation threshold, close factor and settlement",
+      "category": "protocol",
+      "adapter": "lending",
+      "targets": [
+        {
+          "ref": "LiquidationInvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "liquidation_settlement"
+      },
+      "assumptions": [
+        "Debt and collateral prices use the same quote ticks per base unit. Debt does not accrue during settlement.",
+        "Eligibility is strict. The close factor and seizure round down. The treasury receives a share of the bonus only."
+      ],
+      "actions": [
+        "liquidate",
+        "rejectHealthy",
+        "renew"
+      ],
+      "forge": {
+        "suite": "test/invariant/Liquidation.t.sol:LiquidationInvariantTest",
+        "test": "invariant_liquidationReconciles()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "test/invariant/Liquidation.t.sol:LiquidationHandler.liquidate": 1,
+            "test/invariant/Liquidation.t.sol:LiquidationHandler.rejectHealthy": 1,
+            "test/invariant/Liquidation.t.sol:LiquidationHandler.renew": 1
+          },
+          "zero_assertions": [
+            "no fee-bearing liquidation",
+            "no healthy rejection",
+            "no loan renewal"
+          ]
+        }
+      }
+    },
+    {
       "id": "oracle.chainlink.updated-at",
       "name": "Chainlink observation uses updatedAt",
       "category": "protocol",
@@ -334,6 +502,48 @@
         "suite": "test/unit/OracleChecks.t.sol:OracleChecksTest",
         "test": "testFuzz_maxAgeIsInclusive(uint128,uint128)",
         "kind": "fuzz"
+      }
+    },
+    {
+      "id": "staking.rewards.campaign",
+      "name": "Time-weighted rewards, claims and principal",
+      "category": "accounting",
+      "adapter": "staking",
+      "targets": [
+        {
+          "ref": "StakingInvariantTest"
+        }
+      ],
+      "assertion": {
+        "kind": "reward_reconciliation"
+      },
+      "assumptions": [
+        "Principal and reward tokens are distinct. The schedule is prefunded with no later funding or administrative withdrawals.",
+        "The reward rate is constant. Zero-stake intervals release no rewards to users. Allocations divide exactly in this fixture."
+      ],
+      "actions": [
+        "advance",
+        "claim",
+        "stake",
+        "unstake"
+      ],
+      "forge": {
+        "suite": "test/invariant/Staking.t.sol:StakingInvariantTest",
+        "test": "invariant_rewardsAndPrincipalReconcile()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "test/invariant/Staking.t.sol:StakingHandler.advance": 1,
+            "test/invariant/Staking.t.sol:StakingHandler.claim": 1,
+            "test/invariant/Staking.t.sol:StakingHandler.stake": 1,
+            "test/invariant/Staking.t.sol:StakingHandler.unstake": 1
+          },
+          "zero_assertions": [
+            "no active emissions",
+            "no unstaking",
+            "no paid claims"
+          ]
+        }
       }
     },
     {

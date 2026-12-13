@@ -1,16 +1,30 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import {ERC4626Conversion} from "../../src/erc4626/ERC4626Conversion.sol";
-import {ERC4626Flow} from "../../src/erc4626/ERC4626Flow.sol";
-import {ERC4626Preview} from "../../src/erc4626/ERC4626Preview.sol";
+import {ERC20Allowance, IAllowanceSource} from "../src/erc20/ERC20Allowance.sol";
+import {ERC4626Conversion} from "../src/erc4626/ERC4626Conversion.sol";
+import {ERC4626Flow} from "../src/erc4626/ERC4626Flow.sol";
+import {ERC4626Preview} from "../src/erc4626/ERC4626Preview.sol";
 import {CommonBase} from "forge-std/Base.sol";
 import {IERC20} from "forge-std/interfaces/IERC20.sol";
 import {IERC4626} from "forge-std/interfaces/IERC4626.sol";
 
+/// @dev All amounts are base units. Set maxDonation to zero to disable donations.
+struct VaultConfig {
+    uint256 maxAssets;
+    uint256 maxShares;
+    uint256 maxDonation;
+    ERC20Allowance.MaxApproval shareApproval;
+}
+
 contract VaultHandler is CommonBase {
-    uint256 public constant ACTOR_COUNT = 3;
-    uint256 private constant MAX_ACTION = 1_000 ether;
+    error InvalidVaultLimits();
+    error InsufficientActors();
+    error InvalidActor(address user);
+    error UnfundedActor(address user);
+
+    address[] private actors;
+    VaultConfig private config;
 
     IERC4626 private immutable vault;
     IERC20 private immutable asset;
@@ -23,16 +37,33 @@ contract VaultHandler is CommonBase {
     uint256 public thirdPartyEntries;
     uint256 public delegatedExits;
 
-    constructor(IERC4626 vault_, uint256 startingAssets) {
+    constructor(IERC4626 vault_, address[] memory actors_, VaultConfig memory config_) {
+        if (actors_.length < 2) revert InsufficientActors();
+        if (config_.maxAssets == 0 || config_.maxShares == 0) revert InvalidVaultLimits();
         vault = vault_;
         asset = IERC20(vault_.asset());
-        for (uint256 i; i < ACTOR_COUNT; ++i) {
-            expectedAssets[actor(i)] = startingAssets;
+        config = config_;
+        actors = actors_;
+        expectedManagedAssets = asset.balanceOf(address(vault_));
+        for (uint256 i; i < actors_.length; ++i) {
+            address user = actors_[i];
+            if (
+                user == address(0) || user == address(vault_) || user == address(asset) || user == address(this)
+                    || expectedAssets[user] != 0
+            ) revert InvalidActor(user);
+            uint256 balance = asset.balanceOf(user);
+            if (balance == 0) revert UnfundedActor(user);
+            expectedAssets[user] = balance;
+            expectedShares[user] = vault_.balanceOf(user);
         }
     }
 
-    function actor(uint256 seed) public pure returns (address) {
-        return address(uint160(0xA1100 + seed % ACTOR_COUNT));
+    function actorCount() public view returns (uint256) {
+        return actors.length;
+    }
+
+    function actor(uint256 seed) public view returns (address) {
+        return actors[seed % actors.length];
     }
 
     function deposit(uint256 seed, uint256 payerSeed, uint256 receiverSeed) external {
@@ -82,11 +113,14 @@ contract VaultHandler is CommonBase {
 
         ERC4626Flow.Balances memory beforeAction = _balances(receiver, owner);
         address caller = actor(callerSeed);
+        ERC20Allowance.Snapshot memory approval =
+            ERC20Allowance.capture(IAllowanceSource(address(vault)), owner, caller);
         vm.prank(caller);
         uint256 preview = vault.previewWithdraw(assets);
         vm.prank(caller);
         uint256 shares = vault.withdraw(assets, receiver, owner);
 
+        ERC20Allowance.checkSpend(approval, caller == owner ? 0 : shares, config.shareApproval);
         ERC4626Preview.checkWithdraw(preview, shares);
         ERC4626Flow.check(ERC4626Preview.Operation.Withdraw, beforeAction, _balances(receiver, owner), assets, shares);
         _recordExit(caller, receiver, owner, assets, shares, this.withdraw.selector);
@@ -100,7 +134,7 @@ contract VaultHandler is CommonBase {
 
     function donate(uint256 seed, uint256 donorSeed) external {
         address donor = actor(donorSeed);
-        uint256 assets = _amount(seed, _min(100 ether, asset.balanceOf(donor)), this.donate.selector);
+        uint256 assets = _amount(seed, _min(config.maxDonation, asset.balanceOf(donor)), this.donate.selector);
         if (assets == 0) return;
 
         vm.prank(donor);
@@ -111,9 +145,9 @@ contract VaultHandler is CommonBase {
     }
 
     function checkConversions(uint256 seed, uint256 callerSeed) external {
-        uint256 input = 1 + (seed % MAX_ACTION);
+        uint256 input = 1 + (seed % config.maxAssets);
         address first = actor(callerSeed);
-        address second = actor((callerSeed % ACTOR_COUNT) + 1);
+        address second = actor((callerSeed % actors.length) + 1);
 
         vm.prank(first);
         uint256 firstShares = vault.convertToShares(input);
@@ -122,16 +156,22 @@ contract VaultHandler is CommonBase {
         ERC4626Conversion.checkCallerIndependence(IERC4626.convertToShares.selector, input, firstShares, secondShares);
 
         vm.prank(first);
+        ERC4626Conversion.checkRoundTrip(IERC4626.convertToShares.selector, input, vault.convertToAssets(firstShares));
+
+        input = 1 + (seed % config.maxShares);
+        vm.prank(first);
         uint256 firstAssets = vault.convertToAssets(input);
         vm.prank(second);
         uint256 secondAssets = vault.convertToAssets(input);
         ERC4626Conversion.checkCallerIndependence(IERC4626.convertToAssets.selector, input, firstAssets, secondAssets);
 
+        vm.prank(first);
+        ERC4626Conversion.checkRoundTrip(IERC4626.convertToAssets.selector, input, vault.convertToShares(firstAssets));
         ++successes[this.checkConversions.selector];
     }
 
     function closePositions() external {
-        for (uint256 i; i < ACTOR_COUNT; ++i) {
+        for (uint256 i; i < actors.length; ++i) {
             address owner = actor(i);
             uint256 shares = vault.maxRedeem(owner);
             if (shares != 0) _redeem(owner, owner, owner, shares);
@@ -140,11 +180,14 @@ contract VaultHandler is CommonBase {
 
     function _redeem(address caller, address receiver, address owner, uint256 shares) private {
         ERC4626Flow.Balances memory beforeAction = _balances(receiver, owner);
+        ERC20Allowance.Snapshot memory approval =
+            ERC20Allowance.capture(IAllowanceSource(address(vault)), owner, caller);
         vm.prank(caller);
         uint256 preview = vault.previewRedeem(shares);
         vm.prank(caller);
         uint256 assets = vault.redeem(shares, receiver, owner);
 
+        ERC20Allowance.checkSpend(approval, caller == owner ? 0 : shares, config.shareApproval);
         ERC4626Preview.checkRedeem(preview, assets);
         ERC4626Flow.check(ERC4626Preview.Operation.Redeem, beforeAction, _balances(receiver, owner), assets, shares);
         _recordExit(caller, receiver, owner, assets, shares, this.redeem.selector);
@@ -177,7 +220,8 @@ contract VaultHandler is CommonBase {
             ++skips[action];
             return 0;
         }
-        uint256 capped = _min(limit, MAX_ACTION);
+        bool inShares = action == this.mint.selector || action == this.redeem.selector;
+        uint256 capped = _min(limit, inShares ? config.maxShares : config.maxAssets);
         if (seed % 8 == 0) return 1;
         if (seed % 8 == 1) return capped;
         return 1 + (seed % capped);

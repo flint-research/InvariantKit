@@ -30,7 +30,24 @@ jobs:
       - name: Check formatting and CLI
         run: |
           forge fmt --check
+          forge fmt --check foundry
           python -m pytest
+          invariantkit validate policy ci/coverage.json
+      - name: Run the standalone OpenZeppelin campaigns across three seeds
+        id: examples
+        working-directory: examples/openzeppelin
+        env:
+          FOUNDRY_PROFILE: default
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          forge fmt --check
+          bash verify.sh markdown >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.examples.outcome != 'skipped' }}
+        with:
+          name: openzeppelin-reports
+          path: examples/openzeppelin/out/reports/*.json
+          if-no-files-found: warn
       - name: Run Foundry suite
         id: forge
         run: |
@@ -47,6 +64,13 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
           exit "$report_status"
+      - name: Summarize campaign evidence
+        if: ${{ !cancelled() && steps.report.outputs.ready == 'true' }}
+        run: invariantkit summary out/reports/invariantkit.json --policy ci/coverage.json --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Check generated bindings against the full suite
+        run: |
+          invariantkit init out/reports/forge.json --kind invariant --kind fuzz --kind unit > out/reports/catalog.json
+          invariantkit report out/reports/forge.json --definitions out/reports/catalog.json > out/reports/all.json
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.report.outputs.ready == 'true' }}
         with:

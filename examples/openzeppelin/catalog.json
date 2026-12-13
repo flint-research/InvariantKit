@@ -1,0 +1,109 @@
+{
+  "definitions": [
+    {
+      "adapter": "erc20",
+      "assertion": {
+        "kind": "forge_invariant"
+      },
+      "assumptions": [
+        "Transfers are exact and maximum approvals remain unchanged."
+      ],
+      "category": "standard",
+      "forge": {
+        "coverage": {
+          "required_calls": {
+            "../../foundry/ERC20Campaign.sol:ERC20Handler.revoke": 1,
+            "../../foundry/ERC20Campaign.sol:ERC20Handler.spendFinite": 1,
+            "../../foundry/ERC20Campaign.sol:ERC20Handler.spendMax": 1,
+            "../../foundry/ERC20Campaign.sol:ERC20Handler.transfer": 1,
+            "../../foundry/ERC20Campaign.sol:ERC20Handler.transferEdges": 1
+          },
+          "custom_errors": [
+            "MissingTokenAction"
+          ]
+        },
+        "kind": "invariant",
+        "suite": "test/LocalToken.t.sol:LocalTokenTest",
+        "test": "invariant_tokenAccounting()"
+      },
+      "id": "openzeppelin.erc20",
+      "name": "Token accounting",
+      "targets": [
+        {
+          "ref": "LocalTokenTest"
+        }
+      ]
+    },
+    {
+      "adapter": "erc4626",
+      "assertion": {
+        "kind": "forge_invariant"
+      },
+      "assumptions": [
+        "The vault holds its assets directly and allows immediate redemption."
+      ],
+      "category": "standard",
+      "forge": {
+        "coverage": {
+          "required_calls": {
+            "../../foundry/VaultHandler.sol:VaultHandler.checkConversions": 1,
+            "../../foundry/VaultHandler.sol:VaultHandler.deposit": 1,
+            "../../foundry/VaultHandler.sol:VaultHandler.donate": 1,
+            "../../foundry/VaultHandler.sol:VaultHandler.mint": 1,
+            "../../foundry/VaultHandler.sol:VaultHandler.redeem": 1,
+            "../../foundry/VaultHandler.sol:VaultHandler.withdraw": 1
+          },
+          "custom_errors": [
+            "InsufficientActionCoverage",
+            "InsufficientRoleCoverage"
+          ]
+        },
+        "kind": "invariant",
+        "suite": "test/LocalVault.t.sol:LocalVaultTest",
+        "test": "invariant_vaultAccounting()"
+      },
+      "id": "openzeppelin.erc4626",
+      "name": "Vault accounting",
+      "targets": [
+        {
+          "ref": "LocalVaultTest"
+        }
+      ]
+    },
+    {
+      "adapter": "erc721",
+      "assertion": {
+        "kind": "forge_invariant"
+      },
+      "assumptions": [
+        "Only the three selected IDs can move. The fourth remains with Alice."
+      ],
+      "category": "standard",
+      "forge": {
+        "coverage": {
+          "required_calls": {
+            "../../foundry/ERC721Campaign.sol:ERC721Handler.revoke": 1,
+            "../../foundry/ERC721Campaign.sol:ERC721Handler.safeTransfer": 1,
+            "../../foundry/ERC721Campaign.sol:ERC721Handler.transfer": 1,
+            "../../foundry/ERC721Campaign.sol:ERC721Handler.transferApproved": 1,
+            "../../foundry/ERC721Campaign.sol:ERC721Handler.transferAsOperator": 1
+          },
+          "custom_errors": [
+            "MissingTokenAction"
+          ]
+        },
+        "kind": "invariant",
+        "suite": "test/LocalCollection.t.sol:LocalCollectionTest",
+        "test": "invariant_collectionAccounting()"
+      },
+      "id": "openzeppelin.erc721",
+      "name": "Collection accounting",
+      "targets": [
+        {
+          "ref": "LocalCollectionTest"
+        }
+      ]
+    }
+  ],
+  "schema_version": "1.0"
+}
