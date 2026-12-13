@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InvariantKit transition evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "report_sha256", "plan_sha256", "catalog_sha256", "inventory_sha256",
+    "profile", "forge_version", "solc_version", "invariantkit_version", "seed", "measurements"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "report_sha256": {"$ref": "#/$defs/digest"},
+    "plan_sha256": {"$ref": "#/$defs/digest"},
+    "catalog_sha256": {"$ref": "#/$defs/digest"},
+    "inventory_sha256": {"$ref": "#/$defs/digest"},
+    "profile": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "runs", "depth", "fail_on_revert", "invariant_sha256"],
+      "properties": {
+        "name": {"$ref": "#/$defs/label"},
+        "runs": {"$ref": "#/$defs/count"},
+        "depth": {"$ref": "#/$defs/count"},
+        "fail_on_revert": {"type": "boolean"},
+        "invariant_sha256": {"$ref": "#/$defs/digest"}
+      }
+    },
+    "forge_version": {"$ref": "#/$defs/label"},
+    "solc_version": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/label"}]},
+    "invariantkit_version": {"$ref": "#/$defs/label"},
+    "seed": {"type": ["string", "null"], "pattern": "^0x(?:0|[1-9a-f][0-9a-f]{0,63})(?![\\s\\S])"},
+    "measurements": {
+      "type": "object", "maxProperties": 1024,
+      "propertyNames": {"maxLength": 120, "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?![\\s\\S])"},
+      "additionalProperties": {
+        "type": "object", "additionalProperties": false,
+        "required": [
+          "binding_sha256", "build_sha256", "gate", "sequences", "minimum_per_sequence",
+          "attempts", "changed", "denied", "no_op", "skipped"
+        ],
+        "properties": {
+          "binding_sha256": {"$ref": "#/$defs/digest"},
+          "build_sha256": {"$ref": "#/$defs/digest"},
+          "gate": {"enum": ["changed", "denied", "no_op"]},
+          "sequences": {"$ref": "#/$defs/positive"},
+          "minimum_per_sequence": {"$ref": "#/$defs/positive"},
+          "attempts": {"$ref": "#/$defs/count"},
+          "changed": {"$ref": "#/$defs/count"},
+          "denied": {"$ref": "#/$defs/count"},
+          "no_op": {"$ref": "#/$defs/count"},
+          "skipped": {"$ref": "#/$defs/count"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "label": {"type": "string", "maxLength": 160, "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9._+-]*(?![\\s\\S])"},
+    "count": {"type": "integer", "minimum": 0, "maximum": 18446744073709551615},
+    "positive": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615}
+  }
+}

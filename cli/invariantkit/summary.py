@@ -3,6 +3,7 @@
 import re
 
 from .documents import validate
+from .evidence import compare_evidence, provenance_fields
 from .policy import evaluate_policy, selector_counts
 
 STATUSES = ("pass", "fail", "inconclusive", "not_attempted", "error")
@@ -38,7 +39,7 @@ def _counts(row):
     return {key: metrics[key] for key in ("runs", "calls", "reverts") if key in metrics}
 
 
-def summarize(report, baseline=None, policy=None):
+def summarize(report, baseline=None, policy=None, *, plan=None, evidence=None, baseline_evidence=None):
     validate("result", report)
     current = {row["id"]: row for row in report["results"]}
     previous = {}
@@ -47,6 +48,21 @@ def summarize(report, baseline=None, policy=None):
         previous = {row["id"]: row for row in baseline["results"]}
 
     violations = evaluate_policy(current, policy) if policy is not None else {}
+    transitions = {}
+    if plan:
+        transitions = plan.check(report, evidence, violations)
+        if baseline is not None:
+            old_issues = {}
+            plan.check(baseline, baseline_evidence, old_issues)
+            differences = compare_evidence(plan, [baseline_evidence, evidence], baseline=True)
+            for prop, issues in old_issues.items():
+                if any(
+                    i["rule"] in {"missing_evidence", "incompatible_evidence", "different_transition_gate"}
+                    for i in issues
+                ):
+                    differences[prop] = {"rule": "incompatible_evidence", "fields": ["baseline_evidence"]}
+            for prop, difference in differences.items():
+                violations.setdefault(prop, []).append(difference)
     counts = dict.fromkeys(STATUSES, 0)
     results = []
     for identifier in sorted(current.keys() | previous.keys() | violations.keys()):
@@ -63,12 +79,17 @@ def summarize(report, baseline=None, policy=None):
                 item["regressions"], lost = _compare(old, row)
                 if lost:
                     item["lost_selectors"] = lost
+        if identifier in transitions:
+            item["transitions"] = transitions[identifier]
         if identifier in violations:
             item["policy_violations"] = violations[identifier]
         results.append(item)
 
     ok = not violations and counts["pass"] == len(current) and not any(item["regressions"] for item in results)
-    return {"ok": ok, "counts": counts, "results": results}
+    summary = {"ok": ok, "counts": counts, "results": results}
+    if plan and evidence:
+        summary["provenance"] = provenance_fields(evidence)
+    return summary
 
 
 def _safe_name(name):
@@ -77,6 +98,16 @@ def _safe_name(name):
 
 def _describe(issue):
     rule = issue["rule"]
+    if rule == "incompatible_evidence":
+        return "incompatible evidence (" + ", ".join(issue["fields"]) + ")"
+    if "transition" in issue:
+        name = f"{issue['transition']} {issue['outcome']}"
+        if rule == "missing_evidence":
+            return f"{name} missing evidence"
+        if rule == "different_transition_gate":
+            return f"{name} requires a matching gate (observed {issue['observed']})"
+        scope = rule.removeprefix("min_").replace("_", " ")
+        return f"{name} {issue['observed']} below {issue['minimum']} {scope}"
     if "minimum" in issue:
         label = rule.removeprefix("min_")
         if "selector" in issue:
@@ -115,6 +146,28 @@ def describe_result(item):
     return ", ".join(notes) or "-"
 
 
+def render_transitions(items, *, markdown):
+    rows = []
+    for item in items:
+        for label, cell in item.get("outcomes", {"-": item}).items():
+            for name, sample in (cell or {}).get("transitions", {}).items():
+                rows.append(
+                    [
+                        label,
+                        name,
+                        sample["gate"],
+                        *(
+                            str(sample[k])
+                            for k in ("attempts", "changed", "denied", "no_op", "skipped", "minimum_per_sequence")
+                        ),
+                    ]
+                )
+    if not rows:
+        return ""
+    columns = ["Run", "Transition", "Gate", "Attempts", "Changed", "Denied", "No-op", "Skipped", "Min/sequence"]
+    return "\n" + render_table("Checked transitions", columns, rows, markdown=markdown)
+
+
 def render_summary(summary, *, markdown=False):
     items = summary["results"]
     comparing = "baseline_status" in items[0]
@@ -127,6 +180,8 @@ def render_summary(summary, *, markdown=False):
         totals += f", {rejected} below policy"
     verdict = "passed" if summary["ok"] else "needs attention"
     heading = f"InvariantKit {verdict} ({totals})"
+    if "provenance" in summary:
+        heading += f" | seed {summary['provenance']['seed'] or 'unknown'}"
     columns = ["Property", *(["Previous"] if comparing else []), "Status", "Runs", "Calls", "Reverts", "Details"]
     rows = []
     for item in items:
@@ -138,7 +193,7 @@ def render_summary(summary, *, markdown=False):
         row.append(describe_result(item))
         rows.append(row)
 
-    return render_table(heading, columns, rows, markdown=markdown)
+    return render_table(heading, columns, rows, markdown=markdown) + render_transitions(items, markdown=markdown)
 
 
 def render_table(heading, columns, rows, *, markdown):

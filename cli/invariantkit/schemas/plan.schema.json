@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "InvariantKit transition plan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "requirements"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "requirements": {
+      "type": "array", "minItems": 1, "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "property", "target", "action", "operation", "role", "precondition", "postcondition",
+          "outcome", "min_per_sequence", "min_per_seed"
+        ],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "property": {"$ref": "#/$defs/id"},
+          "target": {"$ref": "#/$defs/text"},
+          "action": {"$ref": "#/$defs/text"},
+          "operation": {"$ref": "#/$defs/text"},
+          "role": {"$ref": "#/$defs/text"},
+          "precondition": {"$ref": "#/$defs/text"},
+          "postcondition": {"$ref": "#/$defs/text"},
+          "outcome": {"enum": ["changed", "denied", "no_op"]},
+          "min_per_sequence": {"$ref": "#/$defs/minimum"},
+          "min_per_seed": {"$ref": "#/$defs/minimum"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?![\\s\\S])"},
+    "text": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "minimum": {"type": "integer", "minimum": 1, "maximum": 18446744073709551615}
+  }
+}

@@ -135,6 +135,15 @@ def validate(kind: str, data) -> None:
         path = ascii(list(error.absolute_path))[:160]
         raise DocumentError(f"invalid {kind} at {path} ({error.validator})")
 
+    if kind in {"plan", "evidence"}:
+        from .evidence import validate_evidence, validate_plan
+
+        if kind == "plan":
+            validate_plan(data)
+        else:
+            validate_evidence(data)
+        return
+
     if kind in {"inventory", "mapping"}:
         from .inventory import validate_inventory, validate_mapping
 
