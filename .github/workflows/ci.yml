@@ -60,13 +60,27 @@ jobs:
           FOUNDRY_PROFILE: default
         run: |
           invariantkit run --definitions catalog.json --policy coverage.json \
+            --plan transitions.json --inventory inventory.json \
             --seed 0x20 --seed 0x721 --seed 0x4626 --out-dir out/reports \
             --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Recheck saved transition evidence and export JUnit
+        working-directory: examples/openzeppelin
+        run: |
+          invariantkit matrix --definitions catalog.json --policy coverage.json \
+            --plan transitions.json --inventory inventory.json \
+            0x20=out/reports/0x20.json 0x721=out/reports/0x721.json 0x4626=out/reports/0x4626.json \
+            --evidence 0x20=out/reports/evidence/0x20.json \
+            --evidence 0x721=out/reports/evidence/0x721.json \
+            --evidence 0x4626=out/reports/evidence/0x4626.json \
+            --format junit > out/reports/transitions.xml
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.examples.outcome != 'skipped' }}
         with:
           name: openzeppelin-reports
-          path: examples/openzeppelin/out/reports/*.json
+          path: |
+            examples/openzeppelin/out/reports/*.json
+            examples/openzeppelin/out/reports/evidence/*.json
+            examples/openzeppelin/out/reports/transitions.xml
           if-no-files-found: warn
       - name: Run Foundry suite
         id: forge
@@ -102,9 +116,45 @@ jobs:
             out/reports/invariantkit.json
             out/reports/invariantkit.xml
 
+  custom:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: escrow
+            campaign: Escrow
+          - project: reservations
+            campaign: Booking
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+      - name: Install dependencies
+        run: |
+          forge soldeer install --config-location foundry
+          python -m pip install .
+      - name: Check generated bindings, run three seeds and recheck saved evidence
+        id: campaign
+        working-directory: examples/${{ matrix.project }}
+        run: bash ../../ci/check-custom.sh "generated/${{ matrix.campaign }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.campaign.outcome != 'skipped' }}
+        with:
+          name: custom-${{ matrix.project }}
+          path: examples/${{ matrix.project }}/out/reports/
+          if-no-files-found: warn
+
   release:
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
-    needs: verify
+    needs: [verify, custom]
     runs-on: ubuntu-latest
     permissions:
       contents: write

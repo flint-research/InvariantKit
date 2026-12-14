@@ -31,14 +31,17 @@ library ERC20Allowance {
     }
 
     /// @dev Call after a successful delegated spend. Use the amount charged to the allowance in token base units.
-    function checkSpend(Snapshot memory beforeSpend, uint256 spent, MaxApproval policy) internal view {
+    function checkSpend(Snapshot memory beforeSpend, uint256 spent, MaxApproval policy)
+        internal
+        view
+        returns (uint256 remaining)
+    {
         uint256 approved = beforeSpend.approved;
         if (spent > approved) {
             revert SpendExceedsAllowance(beforeSpend.owner, beforeSpend.spender, approved, spent);
         }
         bool unlimited = policy == MaxApproval.Preserve && approved == type(uint256).max;
-        checkApproval(
-            beforeSpend.token, beforeSpend.owner, beforeSpend.spender, unlimited ? approved : approved - spent
-        );
+        remaining = unlimited ? approved : approved - spent;
+        checkApproval(beforeSpend.token, beforeSpend.owner, beforeSpend.spender, remaining);
     }
 }

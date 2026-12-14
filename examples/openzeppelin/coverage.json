@@ -12,7 +12,9 @@
       "../../foundry/ERC1155Campaign.sol:ERC1155Handler.receiveBatch": 300
     },
     "openzeppelin.erc20": {},
-    "openzeppelin.erc4626": {},
+    "openzeppelin.erc4626": {
+      "../../foundry/VaultShareHandler.sol:VaultShareHandler.depositTransferRedeem": 300
+    },
     "openzeppelin.erc721": {}
   }
 }

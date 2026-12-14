@@ -1,0 +1,57 @@
+{
+  "definitions": [
+    {
+      "actions": [
+        "actApprove",
+        "actClaim",
+        "actDeadline",
+        "actFundPair",
+        "actLateRefund",
+        "actRefund",
+        "actReplay",
+        "actWrongReviewer"
+      ],
+      "adapter": "custom",
+      "assertion": {
+        "kind": "custom_state_and_closeout"
+      },
+      "assumptions": [
+        "One funded payer, two distinct workers and an independent reviewer participate.",
+        "Native payments to the fixture accounts succeed and no outside value arrives.",
+        "Time can advance to each deadline and both workers and the payer can settle pending jobs."
+      ],
+      "category": "protocol",
+      "forge": {
+        "coverage": {
+          "custom_errors": [
+            "MissingTransition"
+          ],
+          "required_calls": {
+            "test/EscrowGenerated.t.sol:EscrowHandler.actApprove": 1,
+            "test/EscrowGenerated.t.sol:EscrowHandler.actClaim": 1,
+            "test/EscrowGenerated.t.sol:EscrowHandler.actDeadline": 1,
+            "test/EscrowGenerated.t.sol:EscrowHandler.actFundPair": 1,
+            "test/EscrowGenerated.t.sol:EscrowHandler.actLateRefund": 1,
+            "test/EscrowGenerated.t.sol:EscrowHandler.actRefund": 1,
+            "test/EscrowGenerated.t.sol:EscrowHandler.actReplay": 1,
+            "test/EscrowGenerated.t.sol:EscrowHandler.actWrongReviewer": 1
+          }
+        },
+        "kind": "invariant",
+        "suite": "test/EscrowGenerated.t.sol:EscrowInvariantTest",
+        "test": "invariant_customState()"
+      },
+      "id": "jobs.lifecycle",
+      "name": "Escrow",
+      "parameters": {
+        "closeout_steps": 2
+      },
+      "targets": [
+        {
+          "ref": "src/JobEscrow.sol:JobEscrow#local@v1"
+        }
+      ]
+    }
+  ],
+  "schema_version": "1.0"
+}

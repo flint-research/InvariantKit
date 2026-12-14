@@ -26,9 +26,9 @@ The [reviewed inventory](../examples/openzeppelin/inventory.json) has 18 writes 
 | [LocalAsset](../examples/openzeppelin/mappings/erc20.json) | 3 | 3 | 0 | 0 |
 | [LocalCollection](../examples/openzeppelin/mappings/erc721.json) | 5 | 5 | 0 | 0 |
 | [LocalInventory](../examples/openzeppelin/mappings/erc1155.json) | 3 | 3 | 0 | 0 |
-| [LocalVault](../examples/openzeppelin/mappings/erc4626.json) | 7 | 4 | 1 | 2 |
+| [LocalVault](../examples/openzeppelin/mappings/erc4626.json) | 7 | 7 | 0 | 0 |
 
-The vault sets share approvals in setup. Its donation action transfers the underlying asset. The two methods for transferring existing vault shares are explicitly unmodeled. The transfer method on the underlying token has the same signature as one of them but a different target identity.
+The [vault share campaign](vault-shares.md) sets approvals in setup and exercises replacement and revocation as randomized actions. Direct and delegated transfers move existing shares. The donation action moves the underlying asset. Its transfer has the same signature as a share transfer but a different target identity. The [transition plan](transition-evidence.md) checks which actions completed in each sequence.
 
 ## Map your project
 

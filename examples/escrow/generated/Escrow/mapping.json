@@ -1,0 +1,71 @@
+{
+  "assumptions": [
+    "One funded payer, two distinct workers and an independent reviewer participate.",
+    "Native payments to the fixture accounts succeed and no outside value arrives.",
+    "Time can advance to each deadline and both workers and the payer can settle pending jobs."
+  ],
+  "bindings": {
+    "approve(uint256)": {
+      "action": [
+        "EscrowHandler.actApprove",
+        "EscrowHandler.actDeadline",
+        "EscrowHandler.actWrongReviewer"
+      ]
+    },
+    "claim(uint256)": {
+      "action": [
+        "EscrowHandler.actClaim",
+        "EscrowHandler.actReplay"
+      ],
+      "closeout": [
+        "EscrowAdapter._closeOne"
+      ]
+    },
+    "constructor(address,address)": {
+      "setup": [
+        "EscrowAdapter.constructor"
+      ]
+    },
+    "fund(uint256,address,uint256)": {
+      "action": [
+        "EscrowHandler.actFundPair"
+      ]
+    },
+    "jobs(uint256)": {
+      "observation": [
+        "EscrowAdapter.checkState"
+      ]
+    },
+    "outstanding()": {
+      "observation": [
+        "EscrowAdapter.checkState"
+      ]
+    },
+    "payer()": {
+      "observation": [
+        "EscrowAdapter.checkState"
+      ]
+    },
+    "refund(uint256)": {
+      "action": [
+        "EscrowHandler.actLateRefund",
+        "EscrowHandler.actRefund"
+      ],
+      "closeout": [
+        "EscrowAdapter._closeOne"
+      ]
+    },
+    "reviewer()": {
+      "observation": [
+        "EscrowAdapter.checkState"
+      ]
+    }
+  },
+  "schema_version": "1.0",
+  "target": {
+    "contract": "JobEscrow",
+    "instance": "local",
+    "source": "src/JobEscrow.sol",
+    "version": "v1"
+  }
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
+import {TransitionEvidence as E} from "./TransitionEvidence.sol";
 import {CommonBase} from "forge-std/Base.sol";
 import {Test} from "forge-std/Test.sol";
 
@@ -12,6 +13,25 @@ abstract contract TokenActors is CommonBase {
     address[] internal actors;
     mapping(address => uint256) internal position;
     mapping(bytes4 => uint256) public completed;
+
+    address private immutable controller = msg.sender;
+    address private measuredTarget;
+    mapping(bytes4 => E.Counts) private observations;
+
+    function measure(address target) external {
+        require(msg.sender == controller && measuredTarget == address(0) && target != address(0));
+        measuredTarget = target;
+    }
+
+    function counts(bytes4 action) external view returns (E.Counts memory) {
+        return observations[action];
+    }
+
+    function _observe(address actual, E.Outcome outcome, function() internal view verify) internal {
+        if (measuredTarget == address(0)) return;
+        verify();
+        E.observe(observations[msg.sig], measuredTarget, actual, outcome);
+    }
 
     constructor(address token, address[] memory users) {
         if (users.length < 3) revert InsufficientActors();
@@ -54,7 +74,18 @@ abstract contract TokenCampaign is Test {
         targetSelector(FuzzSelector({addr: address(target), selectors: selectors}));
     }
 
-    function afterInvariant() public view {
+    E.Context private context;
+
+    function _measureTokenActions(string memory propertyId, string memory target, address deployed) internal {
+        actions.measure(deployed);
+        context = E.Context(propertyId, target, deployed, address(actions));
+    }
+
+    function _requireTransition(bytes4 selector, E.Check memory spec) internal {
+        E.endSequence(context, spec, actions.counts(selector));
+    }
+
+    function afterInvariant() public virtual {
         for (uint256 i; i < required.length; ++i) {
             if (actions.completed(required[i]) == 0) revert MissingTokenAction(required[i]);
         }

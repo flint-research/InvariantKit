@@ -2,6 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {ERC721Checks, IERC721State} from "../src/erc721/ERC721Checks.sol";
+import {TransitionEvidence as E} from "./TransitionEvidence.sol";
 import {TokenActors, TokenCampaign} from "./TokenActors.sol";
 import {IERC721, IERC721TokenReceiver} from "forge-std/interfaces/IERC721.sol";
 
@@ -124,6 +125,7 @@ contract ERC721Handler is TokenActors {
         vm.prank(delegate);
         token.transferFrom(owner, recipient, id);
         _move(id, recipient);
+        _observe(address(token), E.Outcome.Changed, checkModel);
     }
 
     function transferAsOperator(uint256 seed, uint256 roleSeed) external record {
@@ -135,6 +137,7 @@ contract ERC721Handler is TokenActors {
         vm.prank(delegate);
         token.safeTransferFrom(owner, recipient, id);
         _move(id, recipient);
+        _observe(address(token), E.Outcome.Changed, checkModel);
     }
 
     function revoke(uint256 seed, uint256 roleSeed) external record {
@@ -149,6 +152,7 @@ contract ERC721Handler is TokenActors {
         try token.transferFrom(owner, recipient, id) {
             revert RevokedTransferAccepted();
         } catch {}
+        _observe(address(token), E.Outcome.Denied, checkModel);
     }
 
     function safeTransfer(uint256 seed, uint256 roleSeed, bytes32 payload) external record {
@@ -180,6 +184,7 @@ contract ERC721Handler is TokenActors {
         vm.prank(address(receiver));
         token.transferFrom(address(receiver), recipient, id);
         _move(id, recipient);
+        _observe(address(token), E.Outcome.Changed, checkModel);
     }
 
     function checkModel() public view {

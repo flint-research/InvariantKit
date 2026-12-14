@@ -1,6 +1,6 @@
 # InvariantKit
 
-Test Solidity contracts with reusable Foundry campaigns for ERC-20, ERC-721, ERC-1155 and ERC-4626. Run a trusted project from the CLI or review saved Forge JSON. Check coverage per seed and export Markdown, JSON or JUnit XML.
+Test Solidity contracts with reusable Foundry campaigns for ERC-20, ERC-721, ERC-1155 and ERC-4626, or define a campaign for your own contract. Run a trusted project from the CLI or review saved Forge JSON. Check coverage per seed and export Markdown, JSON or JUnit XML.
 
 ## Run the suite
 
@@ -14,7 +14,7 @@ forge test
 python -m pytest
 ```
 
-The default Foundry profile runs 64 sequences of 64 calls per campaign. The `ci` profile runs 256 sequences of 128 calls. Set `FOUNDRY_PROFILE=ci` to use it. In PowerShell, set `$env:FOUNDRY_PROFILE = 'ci'`.
+The default Foundry profile runs 64 sequences of 64 calls per campaign. The two vault share campaigns use 128 calls per sequence to cover the additional actions. The `ci` profile runs 256 sequences of 128 calls. Set `FOUNDRY_PROFILE=ci` to use it. In PowerShell, set `$env:FOUNDRY_PROFILE = 'ci'`.
 
 ## See which operations your tests cover
 
@@ -28,6 +28,31 @@ invariantkit map out --target src/Ledger.sol:Ledger --format json > ledger-inven
 Supply a reviewed mapping to distinguish randomized actions, setup calls and gaps. Add `--baseline` and `--strict` to catch new writes and removed bindings in CI. The map runs offline. It reports declared usage and leaves execution unknown.
 
 The [OpenZeppelin example](docs/operation-map.md) maps 18 writes across four contracts. It distinguishes vault share transfers from movements of the underlying token, even when their signatures match.
+
+## Check what changed in each sequence
+
+The [transition evidence guide](docs/transition-evidence.md) shows how to count verified state changes, denials, intentional no-ops and skipped inputs separately. The examples enforce 22 checks across four campaigns. With the examples built, run this from `examples/openzeppelin`.
+
+```sh
+invariantkit run --definitions catalog.json --policy coverage.json \
+  --plan transitions.json --inventory inventory.json \
+  --seed 0x20 --seed 0x721 --seed 0x4626 --out-dir out/reports
+```
+
+Each seed gets a version 1.0 report and a companion in `out/reports/evidence/`. A missing transition on any seed fails the check. The original call and return policies still work on their own.
+
+## Add a custom application
+
+Describe the reviewed actions in `campaign.json` and write the expected behavior in a Solidity adapter. The [custom campaign guide](docs/custom-campaigns.md) walks through a new contract from scratch. Two standalone projects exercise [job escrow](examples/escrow/) and [reservation rules](examples/reservations/) with the same interface.
+
+```sh
+cd examples/escrow
+forge build
+invariantkit scaffold campaign.json --check
+bash ../../ci/check-custom.sh generated/Escrow
+```
+
+Use `invariantkit scaffold campaign.json` for a read-only preview. The generator verifies the compiled ABI and keeps your adapter separate from the generated tests and reporting files.
 
 ## Use your own Foundry tests
 
@@ -125,11 +150,11 @@ ERC1155Checks.checkTransfer(snapshot);
 
 [ERC4626Campaign](foundry/ERC4626Campaign.sol) runs deposits, mints, withdrawals, redemptions, caller and round-trip conversion checks, and optional donations. It models actor balances and existing outside shares, checks delegated exits, then redeems all tracked positions after each sequence. The [example](examples/openzeppelin/test/LocalVault.t.sol) uses a six-decimal asset, nine-decimal shares, unequal starting balances and an existing shareholder.
 
-Inherit `ERC4626Campaign`. Deploy your local vault and fund at least two distinct actors in `setUp()`, then call `_startVaultCampaign` as in the example. Set asset and share caps independently in base units. Set `maxDonation` to zero to disable donations. The harness approves the vault and each delegate on behalf of the local test actors. Keep those actors separate from external holders.
+For the original accounting campaign, inherit `ERC4626Campaign`. Deploy your local vault and fund at least two distinct actors in `setUp()`, then call `_startVaultCampaign`. Set asset and share caps independently in base units. Set `maxDonation` to zero to disable donations. The harness approves the vault and each delegate on behalf of the local test actors. Keep those actors separate from external holders.
 
 Use this campaign for synchronous vaults with direct custody, retained fees, a common conversion rate rounded down and immediate full redemption. Yield, rebases, external fee recipients and strategy custody need a different accounting model. The [cross-contract campaign](test/invariant/VaultStrategyTreasury.t.sol) shows how to track assets held by a strategy.
 
-If you saved a catalog before this change, the vault handler moved from `test/invariant/VaultHandler.sol` to `foundry/VaultHandler.sol`. Update the selector keys and review a fresh baseline. The test bindings and property IDs are unchanged.
+For [vault share coverage](docs/vault-shares.md), inherit `ERC4626ShareCampaign` and call `_startVaultShareCampaign` with at least three actors. Choose transferable or restricted shares explicitly. The OpenZeppelin example exercises all seven vault writes. It requires the recipient to redeem freshly transferred shares within the same randomized action. A separate check verifies that a revoked spender cannot move shares.
 
 ## Property packs
 
@@ -140,6 +165,7 @@ If you saved a catalog before this change, the vault handler moved from `test/in
 | ERC-1155 | Single and batch balance queries, repeated IDs, operator permissions, callbacks and rollback. | [Inventory campaign](test/invariant/ERC1155.t.sol) |
 | ERC-20 allowance | Approval replacement, revocation and delegated spending. Choose whether the maximum allowance decreases on spend. | [Allowance campaign](test/invariant/Allowance.t.sol) |
 | ERC-4626 | Preview bounds, exact asset and share deltas, delegated share allowances and caller-independent conversions. Take the preview and action in the same transaction as the same caller. | [Vault campaigns](test/invariant/VaultInvariant.t.sol) |
+| ERC-4626 shares | Approval replacement, direct and delegated transfers, verified denials and recipient redemption. | [Vault share campaigns](test/invariant/VaultShares.t.sol) |
 | Accounting | Balance changes, absolute tolerance in base units, and supply reconciliation over the full holder set. Fixtures cover fees, rebases, and transfers that return `false`. | [Token accounting](test/invariant/TokenAccounting.t.sol) |
 | Oracle | Answer bounds in raw feed units, maximum age in seconds, and expected decimals. Supply these values for your protocol. | [Oracle checks](test/unit/OracleChecks.t.sol) |
 | Constant-product AMM | Reserve deltas, custody, and the fee-adjusted product for a V2-style swap with one input and one output. The fee stays in the pool. | [Swap campaign](test/invariant/SwapPool.t.sol) |
@@ -309,6 +335,6 @@ Each seed gets a suite and each property gets a test case. `run` adds a case nam
 
 ## Release on GitHub
 
-The workflow checks formatting, compares the compiled example ABIs against the reviewed inventory, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.3.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
+The workflow checks formatting, compares the compiled example ABIs against the reviewed inventory, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.6.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
 
 For a new property, document its units and assumptions and add a local case that fails for the expected reason. Run both test suites before tagging a release. [Security reporting](SECURITY.md)

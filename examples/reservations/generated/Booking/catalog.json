@@ -1,0 +1,55 @@
+{
+  "definitions": [
+    {
+      "actions": [
+        "actCancel",
+        "actEarly",
+        "actExpire",
+        "actFull",
+        "actReserve",
+        "actReuse",
+        "actWrongOwner"
+      ],
+      "adapter": "custom",
+      "assertion": {
+        "kind": "custom_state_and_closeout"
+      },
+      "assumptions": [
+        "Two places are shared by independent customers. Each booking occupies one place.",
+        "The owner may cancel before expiry. Anyone may release a due booking.",
+        "Time can advance to expiry and a keeper is available to release both places."
+      ],
+      "category": "protocol",
+      "forge": {
+        "coverage": {
+          "custom_errors": [
+            "MissingTransition"
+          ],
+          "required_calls": {
+            "test/BookingGenerated.t.sol:BookingHandler.actCancel": 1,
+            "test/BookingGenerated.t.sol:BookingHandler.actEarly": 1,
+            "test/BookingGenerated.t.sol:BookingHandler.actExpire": 1,
+            "test/BookingGenerated.t.sol:BookingHandler.actFull": 1,
+            "test/BookingGenerated.t.sol:BookingHandler.actReserve": 1,
+            "test/BookingGenerated.t.sol:BookingHandler.actReuse": 1,
+            "test/BookingGenerated.t.sol:BookingHandler.actWrongOwner": 1
+          }
+        },
+        "kind": "invariant",
+        "suite": "test/BookingGenerated.t.sol:BookingInvariantTest",
+        "test": "invariant_customState()"
+      },
+      "id": "bookings.lifecycle",
+      "name": "Booking",
+      "parameters": {
+        "closeout_steps": 2
+      },
+      "targets": [
+        {
+          "ref": "src/ReservationRegistry.sol:ReservationRegistry#local@v1"
+        }
+      ]
+    }
+  ],
+  "schema_version": "1.0"
+}

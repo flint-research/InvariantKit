@@ -35,7 +35,7 @@ contract TestERC20 {
         return true;
     }
 
-    function _spendAllowance(address owner, uint256 value) internal {
+    function _spendAllowance(address owner, uint256 value) internal virtual {
         uint256 approved = allowance[owner][msg.sender];
         if (approved != type(uint256).max) allowance[owner][msg.sender] = approved - value;
     }

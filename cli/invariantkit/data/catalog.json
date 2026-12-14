@@ -379,6 +379,111 @@
       }
     },
     {
+      "id": "erc4626.restricted-shares.campaign",
+      "name": "Restricted vault shares and delegated permissions",
+      "category": "protocol",
+      "adapter": "erc4626",
+      "targets": [
+        {
+          "ref": "RestrictedSharesTest"
+        }
+      ],
+      "assertion": {
+        "kind": "vault_transitions"
+      },
+      "assumptions": [
+        "The fixture holds assets directly and preserves maximum approvals on spend.",
+        "Positive direct and delegated share transfers are denied with tracked state intact."
+      ],
+      "actions": [
+        "checkConversions",
+        "deposit",
+        "mint",
+        "redeem",
+        "revokeShares",
+        "spendFiniteShares",
+        "spendMaxShares",
+        "transferShares",
+        "withdraw"
+      ],
+      "forge": {
+        "suite": "test/invariant/VaultShares.t.sol:RestrictedSharesTest",
+        "test": "invariant_vaultAccounting()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "foundry/VaultShareHandler.sol:VaultShareHandler.checkConversions": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.deposit": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.mint": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.redeem": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.revokeShares": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.spendFiniteShares": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.spendMaxShares": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.transferShares": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.withdraw": 1
+          },
+          "custom_errors": [
+            "InsufficientActionCoverage",
+            "InsufficientRoleCoverage"
+          ]
+        }
+      }
+    },
+    {
+      "id": "erc4626.transferable-shares.campaign",
+      "name": "Transferable vault shares and delegated permissions",
+      "category": "protocol",
+      "adapter": "erc4626",
+      "targets": [
+        {
+          "ref": "TransferableSharesTest"
+        }
+      ],
+      "assertion": {
+        "kind": "vault_transitions"
+      },
+      "assumptions": [
+        "The fixture holds assets directly and preserves maximum approvals on spend.",
+        "Positive direct and delegated transfers move exact shares without moving assets.",
+        "A recipient can redeem the transferred shares immediately."
+      ],
+      "actions": [
+        "checkConversions",
+        "deposit",
+        "depositTransferRedeem",
+        "mint",
+        "redeem",
+        "revokeShares",
+        "spendFiniteShares",
+        "spendMaxShares",
+        "transferShares",
+        "withdraw"
+      ],
+      "forge": {
+        "suite": "test/invariant/VaultShares.t.sol:TransferableSharesTest",
+        "test": "invariant_vaultAccounting()",
+        "kind": "invariant",
+        "coverage": {
+          "required_calls": {
+            "foundry/VaultShareHandler.sol:VaultShareHandler.checkConversions": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.deposit": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.depositTransferRedeem": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.mint": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.redeem": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.revokeShares": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.spendFiniteShares": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.spendMaxShares": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.transferShares": 1,
+            "foundry/VaultShareHandler.sol:VaultShareHandler.withdraw": 1
+          },
+          "custom_errors": [
+            "InsufficientActionCoverage",
+            "InsufficientRoleCoverage"
+          ]
+        }
+      }
+    },
+    {
       "id": "erc721.collection.campaign",
       "name": "NFT custody, permissions and safe receipt",
       "category": "standard",

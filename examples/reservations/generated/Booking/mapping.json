@@ -1,0 +1,58 @@
+{
+  "assumptions": [
+    "Two places are shared by independent customers. Each booking occupies one place.",
+    "The owner may cancel before expiry. Anyone may release a due booking.",
+    "Time can advance to expiry and a keeper is available to release both places."
+  ],
+  "bindings": {
+    "bookings(uint256)": {
+      "observation": [
+        "BookingAdapter.checkState"
+      ]
+    },
+    "cancel(uint256)": {
+      "action": [
+        "BookingHandler.actCancel",
+        "BookingHandler.actWrongOwner"
+      ]
+    },
+    "capacity()": {
+      "observation": [
+        "BookingAdapter.checkState"
+      ]
+    },
+    "constructor(uint256)": {
+      "setup": [
+        "BookingAdapter.constructor"
+      ]
+    },
+    "expire(uint256)": {
+      "action": [
+        "BookingHandler.actEarly",
+        "BookingHandler.actExpire"
+      ],
+      "closeout": [
+        "BookingAdapter._closeOne"
+      ]
+    },
+    "occupied()": {
+      "observation": [
+        "BookingAdapter.checkState"
+      ]
+    },
+    "reserve(uint256,uint256)": {
+      "action": [
+        "BookingHandler.actFull",
+        "BookingHandler.actReserve",
+        "BookingHandler.actReuse"
+      ]
+    }
+  },
+  "schema_version": "1.0",
+  "target": {
+    "contract": "ReservationRegistry",
+    "instance": "local",
+    "source": "src/ReservationRegistry.sol",
+    "version": "v1"
+  }
+}

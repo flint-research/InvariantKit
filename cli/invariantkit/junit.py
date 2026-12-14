@@ -28,7 +28,11 @@ def _property(suite, row, label):
     elif cell.get("policy_violations"):
         _issue(case, "below_policy", detail)
     if cell["metrics"]:
-        ET.SubElement(case, "system-out").text = " ".join(f"{key}={value}" for key, value in cell["metrics"].items())
+        lines = [" ".join(f"{key}={value}" for key, value in cell["metrics"].items())]
+        for name, sample in cell.get("transitions", {}).items():
+            fields = ("gate", "attempts", "changed", "denied", "no_op", "skipped", "minimum_per_sequence")
+            lines.append(name + " " + " ".join(f"{key}={sample[key]}" for key in fields))
+        ET.SubElement(case, "system-out").text = "\n".join(lines)
 
 
 def _totals(element):
@@ -44,6 +48,12 @@ def render_junit(result):
     for label in labels:
         name = f"InvariantKit.{label}" if label is not None else "InvariantKit"
         suite = ET.SubElement(root, "testsuite", name=name)
+        if "provenance" in result:
+            provenance = result["provenance"]
+            if "runs" in result:
+                provenance = provenance.get(label, {})
+            properties = ET.SubElement(suite, "properties")
+            ET.SubElement(properties, "property", name="seed", value=provenance.get("seed") or "unknown")
         for row in result["results"]:
             _property(suite, row, label)
         if label in forge:

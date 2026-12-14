@@ -5,7 +5,8 @@ from collections import defaultdict
 from pathlib import Path
 
 from .documents import DocumentError, read_json
-from .summary import describe_result, render_table, summarize
+from .evidence import compare_evidence, provenance_fields
+from .summary import describe_result, render_table, render_transitions, summarize
 
 
 def _validate_label(label):
@@ -40,7 +41,9 @@ def _status(outcomes, groups):
     return "pass"
 
 
-def compare_runs(runs, policy=None):
+def compare_runs(runs, policy=None, *, plan=None, companions=None):
+    if companions is None:
+        companions = {}
     labels = set()
     outcomes = defaultdict(dict)
     bindings = defaultdict(lambda: defaultdict(list))
@@ -50,7 +53,7 @@ def compare_runs(runs, policy=None):
             raise DocumentError("duplicate matrix run label")
         labels.add(label)
         try:
-            summary = summarize(report, policy=policy)
+            summary = summarize(report, policy=policy, plan=plan, evidence=companions.get(label))
         except DocumentError as exc:
             raise DocumentError(f"run {label}: {exc}") from exc
         for row in report["results"]:
@@ -63,6 +66,12 @@ def compare_runs(runs, policy=None):
 
     if len(labels) < 2:
         raise DocumentError("matrix needs at least two reports")
+    if companions.keys() - labels:
+        raise DocumentError("unexpected evidence label")
+    if plan:
+        for prop, issue in compare_evidence(plan, companions.values()).items():
+            for cell in outcomes[prop].values():
+                cell.setdefault("policy_violations", []).append(issue)
     labels = sorted(labels)
     results = []
     for identifier, by_label in sorted(outcomes.items()):
@@ -73,7 +82,10 @@ def compare_runs(runs, policy=None):
         if len(groups) > 1:
             result["binding_groups"] = groups
         results.append(result)
-    return {"ok": all(row["status"] == "pass" for row in results), "runs": labels, "results": results}
+    matrix = {"ok": all(row["status"] == "pass" for row in results), "runs": labels, "results": results}
+    if plan:
+        matrix["provenance"] = {key: provenance_fields(doc) for key, doc in companions.items()}
+    return matrix
 
 
 def _range(cells, key):
@@ -87,6 +99,11 @@ def _range(cells, key):
 def render_matrix(matrix, *, markdown=False):
     verdict = "passed" if matrix["ok"] else "needs attention"
     heading = f"InvariantKit matrix {verdict} ({', '.join(matrix['runs'])})"
+    if "provenance" in matrix:
+        observed = [
+            f"{label}={matrix['provenance'].get(label, {}).get('seed') or 'unknown'}" for label in matrix["runs"]
+        ]
+        heading += " | recorded seeds " + ", ".join(observed)
     columns = ["Property", "Result", "Passed", "Runs", "Calls", "Details"]
     rows = []
     for item in matrix["results"]:
@@ -98,10 +115,9 @@ def render_matrix(matrix, *, markdown=False):
             if not cell or not cell["status"]:
                 details.append(f"{label} missing")
                 continue
-            if cell["status"] == "pass":
+            if cell["status"] == "pass" and "policy_violations" not in cell:
                 passed += 1
-                if "policy_violations" not in cell:
-                    continue
+                continue
             details.append(f"{label} {cell['status']} ({describe_result(cell)})")
         cells = item["outcomes"].values()
         rows.append(
@@ -114,4 +130,6 @@ def render_matrix(matrix, *, markdown=False):
                 ", ".join(details) or "-",
             ]
         )
-    return render_table(heading, columns, rows, markdown=markdown)
+    return render_table(heading, columns, rows, markdown=markdown) + render_transitions(
+        matrix["results"], markdown=markdown
+    )
