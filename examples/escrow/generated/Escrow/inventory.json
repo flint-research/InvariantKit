@@ -1,0 +1,166 @@
+{
+  "changes": [],
+  "counts": {
+    "actions": 4,
+    "excluded": 0,
+    "other_reviewed": 0,
+    "reads": 4,
+    "setup_only": 0,
+    "unmodeled": 0,
+    "unreviewed": 0,
+    "writes": 4
+  },
+  "execution": "unknown",
+  "issues": [],
+  "schema_version": "1.0",
+  "targets": [
+    {
+      "assumptions": [
+        "Native payments to the fixture accounts succeed and no outside value arrives.",
+        "One funded payer, two distinct workers and an independent reviewer participate.",
+        "Time can advance to each deadline and both workers and the payer can settle pending jobs."
+      ],
+      "bindings": {
+        "approve(uint256)": {
+          "action": [
+            "EscrowHandler.actApprove",
+            "EscrowHandler.actDeadline",
+            "EscrowHandler.actWrongReviewer"
+          ]
+        },
+        "claim(uint256)": {
+          "action": [
+            "EscrowHandler.actClaim",
+            "EscrowHandler.actReplay"
+          ],
+          "closeout": [
+            "EscrowAdapter._closeOne"
+          ]
+        },
+        "constructor(address,address)": {
+          "setup": [
+            "EscrowAdapter.constructor"
+          ]
+        },
+        "fund(uint256,address,uint256)": {
+          "action": [
+            "EscrowHandler.actFundPair"
+          ]
+        },
+        "jobs(uint256)": {
+          "observation": [
+            "EscrowAdapter.checkState"
+          ]
+        },
+        "outstanding()": {
+          "observation": [
+            "EscrowAdapter.checkState"
+          ]
+        },
+        "payer()": {
+          "observation": [
+            "EscrowAdapter.checkState"
+          ]
+        },
+        "refund(uint256)": {
+          "action": [
+            "EscrowHandler.actLateRefund",
+            "EscrowHandler.actRefund"
+          ],
+          "closeout": [
+            "EscrowAdapter._closeOne"
+          ]
+        },
+        "reviewer()": {
+          "observation": [
+            "EscrowAdapter.checkState"
+          ]
+        }
+      },
+      "errors": {
+        "InvalidJob()": "0x71c8f460",
+        "TooEarly()": "0x085de625",
+        "TooLate()": "0xecdd1c29",
+        "Unauthorized()": "0x82b42900",
+        "WrongStage()": "0xa05e34ba"
+      },
+      "events": {},
+      "kind": "deployable",
+      "operations": {
+        "approve(uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0xb759f954",
+          "type": "function"
+        },
+        "claim(uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0x379607f5",
+          "type": "function"
+        },
+        "constructor(address,address)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": null,
+          "type": "constructor"
+        },
+        "fund(uint256,address,uint256)": {
+          "mutability": "payable",
+          "outputs": [],
+          "selector": "0x95d140a1",
+          "type": "function"
+        },
+        "jobs(uint256)": {
+          "mutability": "view",
+          "outputs": [
+            "address",
+            "uint256",
+            "uint256",
+            "uint8"
+          ],
+          "selector": "0x180aedf3",
+          "type": "function"
+        },
+        "outstanding()": {
+          "mutability": "view",
+          "outputs": [
+            "uint256"
+          ],
+          "selector": "0xe50d33e3",
+          "type": "function"
+        },
+        "payer()": {
+          "mutability": "view",
+          "outputs": [
+            "address"
+          ],
+          "selector": "0x123119cd",
+          "type": "function"
+        },
+        "refund(uint256)": {
+          "mutability": "nonpayable",
+          "outputs": [],
+          "selector": "0x278ecde1",
+          "type": "function"
+        },
+        "reviewer()": {
+          "mutability": "view",
+          "outputs": [
+            "address"
+          ],
+          "selector": "0xa54044f8",
+          "type": "function"
+        }
+      },
+      "origin": "project",
+      "target": {
+        "contract": "JobEscrow",
+        "instance": "local",
+        "source": "src/JobEscrow.sol",
+        "version": "v1"
+      },
+      "unresolved_links": []
+    }
+  ]
+}

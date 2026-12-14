@@ -1,0 +1,109 @@
+{
+  "requirements": [
+    {
+      "action": "EscrowHandler.actApprove",
+      "id": "jobs.lifecycle.approve",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "approve(uint256)",
+      "outcome": "changed",
+      "postcondition": "approval preserves custody and blocks refunds",
+      "precondition": "one second before the deadline",
+      "property": "jobs.lifecycle",
+      "role": "reviewer",
+      "target": "src/JobEscrow.sol:JobEscrow#local@v1"
+    },
+    {
+      "action": "EscrowHandler.actClaim",
+      "id": "jobs.lifecycle.claim",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "claim(uint256)",
+      "outcome": "changed",
+      "postcondition": "exact worker credit with sibling job unchanged",
+      "precondition": "approved job at or after the deadline",
+      "property": "jobs.lifecycle",
+      "role": "worker",
+      "target": "src/JobEscrow.sol:JobEscrow#local@v1"
+    },
+    {
+      "action": "EscrowHandler.actDeadline",
+      "id": "jobs.lifecycle.deadline",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "approve(uint256)",
+      "outcome": "denied",
+      "postcondition": "approval denied with obligations and balances intact",
+      "precondition": "funded job exactly at the deadline",
+      "property": "jobs.lifecycle",
+      "role": "reviewer",
+      "target": "src/JobEscrow.sol:JobEscrow#local@v1"
+    },
+    {
+      "action": "EscrowHandler.actFundPair",
+      "id": "jobs.lifecycle.fundpair",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "fund(uint256,address,uint256)",
+      "outcome": "changed",
+      "postcondition": "unequal obligations match custody and payer debits",
+      "precondition": "two available job slots",
+      "property": "jobs.lifecycle",
+      "role": "payer",
+      "target": "src/JobEscrow.sol:JobEscrow#local@v1"
+    },
+    {
+      "action": "EscrowHandler.actLateRefund",
+      "id": "jobs.lifecycle.laterefund",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "refund(uint256)",
+      "outcome": "changed",
+      "postcondition": "approval denied and exact payer credit",
+      "precondition": "unapproved job one second after the deadline",
+      "property": "jobs.lifecycle",
+      "role": "payer",
+      "target": "src/JobEscrow.sol:JobEscrow#local@v1"
+    },
+    {
+      "action": "EscrowHandler.actRefund",
+      "id": "jobs.lifecycle.refund",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "refund(uint256)",
+      "outcome": "changed",
+      "postcondition": "exact payer credit and removal of one obligation",
+      "precondition": "unapproved job exactly at the deadline",
+      "property": "jobs.lifecycle",
+      "role": "payer",
+      "target": "src/JobEscrow.sol:JobEscrow#local@v1"
+    },
+    {
+      "action": "EscrowHandler.actReplay",
+      "id": "jobs.lifecycle.replay",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "claim(uint256)",
+      "outcome": "denied",
+      "postcondition": "second claim rejected with no further payment",
+      "precondition": "worker has already claimed this job",
+      "property": "jobs.lifecycle",
+      "role": "worker",
+      "target": "src/JobEscrow.sol:JobEscrow#local@v1"
+    },
+    {
+      "action": "EscrowHandler.actWrongReviewer",
+      "id": "jobs.lifecycle.wrongreviewer",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "approve(uint256)",
+      "outcome": "denied",
+      "postcondition": "only the reviewer may approve",
+      "precondition": "funded job before the deadline",
+      "property": "jobs.lifecycle",
+      "role": "worker",
+      "target": "src/JobEscrow.sol:JobEscrow#local@v1"
+    }
+  ],
+  "schema_version": "1.0"
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "invariant": {
+    "min_runs": 32,
+    "min_calls": 4096,
+    "max_revert_bps": 0,
+    "max_discard_bps": 0,
+    "min_returns_per_selector": 100
+  },
+  "required_properties": {
+    "jobs.lifecycle": {}
+  }
+}

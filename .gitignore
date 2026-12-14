@@ -13,3 +13,8 @@ __pycache__/
 /examples/openzeppelin/node_modules/
 /examples/openzeppelin/out/
 /examples/openzeppelin/cache/
+
+/examples/escrow/out/
+/examples/escrow/cache/
+/examples/reservations/out/
+/examples/reservations/cache/

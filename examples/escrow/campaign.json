@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0",
+  "name": "Escrow",
+  "property": "jobs.lifecycle",
+  "target": {
+    "source": "src/JobEscrow.sol",
+    "contract": "JobEscrow",
+    "instance": "local",
+    "version": "v1"
+  },
+  "assumptions": [
+    "One funded payer, two distinct workers and an independent reviewer participate.",
+    "Native payments to the fixture accounts succeed and no outside value arrives.",
+    "Time can advance to each deadline and both workers and the payer can settle pending jobs."
+  ],
+  "closeout_steps": 2,
+  "bindings": {
+    "constructor(address,address)": {
+      "setup": [
+        "EscrowAdapter.constructor"
+      ]
+    },
+    "jobs(uint256)": {
+      "observation": [
+        "EscrowAdapter.checkState"
+      ]
+    },
+    "outstanding()": {
+      "observation": [
+        "EscrowAdapter.checkState"
+      ]
+    },
+    "payer()": {
+      "observation": [
+        "EscrowAdapter.checkState"
+      ]
+    },
+    "reviewer()": {
+      "observation": [
+        "EscrowAdapter.checkState"
+      ]
+    },
+    "claim(uint256)": {
+      "closeout": [
+        "EscrowAdapter._closeOne"
+      ]
+    },
+    "refund(uint256)": {
+      "closeout": [
+        "EscrowAdapter._closeOne"
+      ]
+    }
+  },
+  "actions": {
+    "actFundPair": {
+      "id": "jobs.lifecycle.fundpair",
+      "operation": "fund(uint256,address,uint256)",
+      "role": "payer",
+      "precondition": "two available job slots",
+      "postcondition": "unequal obligations match custody and payer debits",
+      "outcome": "changed"
+    },
+    "actApprove": {
+      "id": "jobs.lifecycle.approve",
+      "operation": "approve(uint256)",
+      "role": "reviewer",
+      "precondition": "one second before the deadline",
+      "postcondition": "approval preserves custody and blocks refunds",
+      "outcome": "changed"
+    },
+    "actClaim": {
+      "id": "jobs.lifecycle.claim",
+      "operation": "claim(uint256)",
+      "role": "worker",
+      "precondition": "approved job at or after the deadline",
+      "postcondition": "exact worker credit with sibling job unchanged",
+      "outcome": "changed"
+    },
+    "actRefund": {
+      "id": "jobs.lifecycle.refund",
+      "operation": "refund(uint256)",
+      "role": "payer",
+      "precondition": "unapproved job exactly at the deadline",
+      "postcondition": "exact payer credit and removal of one obligation",
+      "outcome": "changed"
+    },
+    "actLateRefund": {
+      "id": "jobs.lifecycle.laterefund",
+      "operation": "refund(uint256)",
+      "role": "payer",
+      "precondition": "unapproved job one second after the deadline",
+      "postcondition": "approval denied and exact payer credit",
+      "outcome": "changed"
+    },
+    "actDeadline": {
+      "id": "jobs.lifecycle.deadline",
+      "operation": "approve(uint256)",
+      "role": "reviewer",
+      "precondition": "funded job exactly at the deadline",
+      "postcondition": "approval denied with obligations and balances intact",
+      "outcome": "denied"
+    },
+    "actWrongReviewer": {
+      "id": "jobs.lifecycle.wrongreviewer",
+      "operation": "approve(uint256)",
+      "role": "worker",
+      "precondition": "funded job before the deadline",
+      "postcondition": "only the reviewer may approve",
+      "outcome": "denied"
+    },
+    "actReplay": {
+      "id": "jobs.lifecycle.replay",
+      "operation": "claim(uint256)",
+      "role": "worker",
+      "precondition": "worker has already claimed this job",
+      "postcondition": "second claim rejected with no further payment",
+      "outcome": "denied"
+    }
+  }
+}
