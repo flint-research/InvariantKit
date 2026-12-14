@@ -1,0 +1,15 @@
+[profile.default]
+solc = "0.8.20"
+fs_permissions = [{ access = "write", path = "./cache/invariantkit" }]
+libs = ["../../dependencies"]
+allow_paths = ["../../foundry"]
+auto_detect_remappings = false
+remappings = [
+    "forge-std/=../../dependencies/forge-std-1.9.7/src/",
+    "invariantkit-foundry/=../../foundry/"
+]
+
+[profile.default.invariant]
+runs = 32
+depth = 128
+fail_on_revert = true

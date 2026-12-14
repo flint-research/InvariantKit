@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0",
+  "name": "Booking",
+  "property": "bookings.lifecycle",
+  "target": {
+    "source": "src/ReservationRegistry.sol",
+    "contract": "ReservationRegistry",
+    "instance": "local",
+    "version": "v1"
+  },
+  "assumptions": [
+    "Two places are shared by independent customers. Each booking occupies one place.",
+    "The owner may cancel before expiry. Anyone may release a due booking.",
+    "Time can advance to expiry and a keeper is available to release both places."
+  ],
+  "closeout_steps": 2,
+  "bindings": {
+    "constructor(uint256)": {
+      "setup": [
+        "BookingAdapter.constructor"
+      ]
+    },
+    "bookings(uint256)": {
+      "observation": [
+        "BookingAdapter.checkState"
+      ]
+    },
+    "occupied()": {
+      "observation": [
+        "BookingAdapter.checkState"
+      ]
+    },
+    "capacity()": {
+      "observation": [
+        "BookingAdapter.checkState"
+      ]
+    },
+    "expire(uint256)": {
+      "closeout": [
+        "BookingAdapter._closeOne"
+      ]
+    }
+  },
+  "actions": {
+    "actReserve": {
+      "id": "bookings.lifecycle.reserve",
+      "operation": "reserve(uint256,uint256)",
+      "role": "customer",
+      "precondition": "a free place and future deadline",
+      "postcondition": "new owner and deadline consume one place",
+      "outcome": "changed"
+    },
+    "actFull": {
+      "id": "bookings.lifecycle.full",
+      "operation": "reserve(uint256,uint256)",
+      "role": "third customer",
+      "precondition": "two occupied places and a fresh identifier",
+      "postcondition": "capacity denial preserves both bookings and the free identifier",
+      "outcome": "denied"
+    },
+    "actCancel": {
+      "id": "bookings.lifecycle.cancel",
+      "operation": "cancel(uint256)",
+      "role": "owner",
+      "precondition": "one second before expiry",
+      "postcondition": "cancellation releases one place and clears the booking",
+      "outcome": "changed"
+    },
+    "actWrongOwner": {
+      "id": "bookings.lifecycle.wrongowner",
+      "operation": "cancel(uint256)",
+      "role": "other customer",
+      "precondition": "another customer owns an active booking",
+      "postcondition": "cancellation denied with occupancy unchanged",
+      "outcome": "denied"
+    },
+    "actEarly": {
+      "id": "bookings.lifecycle.early",
+      "operation": "expire(uint256)",
+      "role": "keeper",
+      "precondition": "one second before expiry",
+      "postcondition": "expiry denied with both bookings unchanged",
+      "outcome": "denied"
+    },
+    "actExpire": {
+      "id": "bookings.lifecycle.expire",
+      "operation": "expire(uint256)",
+      "role": "keeper",
+      "precondition": "exactly at expiry",
+      "postcondition": "cancellation denied and a keeper releases one place",
+      "outcome": "changed"
+    },
+    "actReuse": {
+      "id": "bookings.lifecycle.reuse",
+      "operation": "reserve(uint256,uint256)",
+      "role": "new customer",
+      "precondition": "a released identifier after expiry",
+      "postcondition": "a different owner can reuse the released place",
+      "outcome": "changed"
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "requirements": [
+    {
+      "action": "BookingHandler.actCancel",
+      "id": "bookings.lifecycle.cancel",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "cancel(uint256)",
+      "outcome": "changed",
+      "postcondition": "cancellation releases one place and clears the booking",
+      "precondition": "one second before expiry",
+      "property": "bookings.lifecycle",
+      "role": "owner",
+      "target": "src/ReservationRegistry.sol:ReservationRegistry#local@v1"
+    },
+    {
+      "action": "BookingHandler.actEarly",
+      "id": "bookings.lifecycle.early",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "expire(uint256)",
+      "outcome": "denied",
+      "postcondition": "expiry denied with both bookings unchanged",
+      "precondition": "one second before expiry",
+      "property": "bookings.lifecycle",
+      "role": "keeper",
+      "target": "src/ReservationRegistry.sol:ReservationRegistry#local@v1"
+    },
+    {
+      "action": "BookingHandler.actExpire",
+      "id": "bookings.lifecycle.expire",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "expire(uint256)",
+      "outcome": "changed",
+      "postcondition": "cancellation denied and a keeper releases one place",
+      "precondition": "exactly at expiry",
+      "property": "bookings.lifecycle",
+      "role": "keeper",
+      "target": "src/ReservationRegistry.sol:ReservationRegistry#local@v1"
+    },
+    {
+      "action": "BookingHandler.actFull",
+      "id": "bookings.lifecycle.full",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "reserve(uint256,uint256)",
+      "outcome": "denied",
+      "postcondition": "capacity denial preserves both bookings and the free identifier",
+      "precondition": "two occupied places and a fresh identifier",
+      "property": "bookings.lifecycle",
+      "role": "third customer",
+      "target": "src/ReservationRegistry.sol:ReservationRegistry#local@v1"
+    },
+    {
+      "action": "BookingHandler.actReserve",
+      "id": "bookings.lifecycle.reserve",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "reserve(uint256,uint256)",
+      "outcome": "changed",
+      "postcondition": "new owner and deadline consume one place",
+      "precondition": "a free place and future deadline",
+      "property": "bookings.lifecycle",
+      "role": "customer",
+      "target": "src/ReservationRegistry.sol:ReservationRegistry#local@v1"
+    },
+    {
+      "action": "BookingHandler.actReuse",
+      "id": "bookings.lifecycle.reuse",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "reserve(uint256,uint256)",
+      "outcome": "changed",
+      "postcondition": "a different owner can reuse the released place",
+      "precondition": "a released identifier after expiry",
+      "property": "bookings.lifecycle",
+      "role": "new customer",
+      "target": "src/ReservationRegistry.sol:ReservationRegistry#local@v1"
+    },
+    {
+      "action": "BookingHandler.actWrongOwner",
+      "id": "bookings.lifecycle.wrongowner",
+      "min_per_seed": 1,
+      "min_per_sequence": 1,
+      "operation": "cancel(uint256)",
+      "outcome": "denied",
+      "postcondition": "cancellation denied with occupancy unchanged",
+      "precondition": "another customer owns an active booking",
+      "property": "bookings.lifecycle",
+      "role": "other customer",
+      "target": "src/ReservationRegistry.sol:ReservationRegistry#local@v1"
+    }
+  ],
+  "schema_version": "1.0"
+}
