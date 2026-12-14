@@ -61,6 +61,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     mapping.add_argument("--format", choices=("text", "markdown", "json"), default="text")
 
+    scaffold = commands.add_parser("scaffold", help="Preview or generate a project-owned Foundry campaign offline")
+    scaffold.add_argument("campaign", type=Path)
+    scaffold.add_argument("--artifacts", type=Path, default=Path("out"), help="Compiled local ABI file or directory")
+    mode = scaffold.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="Create missing files in the current project")
+    mode.add_argument("--check", action="store_true", help="Fail for stale generated files or unfinished stubs")
+    scaffold.add_argument("--accept", metavar="DIGEST", help="With --write, apply the exact previewed replacements")
+
     init = commands.add_parser("init", help="Generate an editable property catalog from saved Forge JSON")
     init.add_argument("forge_json", type=Path, nargs="+", help="One Forge JSON file or several disjoint shards")
     init.add_argument(
@@ -77,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
 
     validation = commands.add_parser("validate", help="Validate an InvariantKit JSON document")
     validation.add_argument(
-        "kind", choices=("definition", "result", "policy", "mapping", "inventory", "plan", "evidence")
+        "kind", choices=("definition", "result", "policy", "mapping", "inventory", "plan", "evidence", "campaign")
     )
     validation.add_argument("file", type=Path)
 
@@ -124,6 +132,13 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 sys.stdout.write(render_inventory(result, markdown=args.format == "markdown"))
             return int(args.strict and bool(result["issues"] or result["changes"]))
+
+        if args.command == "scaffold":
+            from .scaffold import scaffold_project
+
+            return scaffold_project(
+                args.campaign, args.artifacts, write=args.write, check=args.check, accept=args.accept
+            )
 
         if args.command == "init":
             catalog = discover_runs(map(read_json, args.forge_json), args.kind, include_selectors=not args.no_selectors)

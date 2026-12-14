@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://invariantkit.local/schemas/campaign.schema.json",
+  "title": "Project-owned Foundry campaign",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "name", "property", "target", "assumptions", "closeout_steps", "actions"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "name": {"type": "string", "maxLength": 48, "pattern": "^[A-Z][A-Za-z0-9]*(?![\\s\\S])"},
+    "property": {"$ref": "#/$defs/id"},
+    "target": {"$ref": "mapping.schema.json#/$defs/target"},
+    "assumptions": {"$ref": "mapping.schema.json#/$defs/assumptions"},
+    "bindings": {"$ref": "mapping.schema.json#/$defs/bindings"},
+    "closeout_steps": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+    "actions": {
+      "type": "object", "minProperties": 1, "maxProperties": 64,
+      "propertyNames": {"maxLength": 64, "pattern": "^act[A-Z][a-zA-Z0-9]*(?![\\s\\S])"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "operation", "role", "precondition", "postcondition", "outcome"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "operation": {"type": "string", "minLength": 1, "maxLength": 4096},
+          "role": {"$ref": "mapping.schema.json#/$defs/text"},
+          "precondition": {"$ref": "mapping.schema.json#/$defs/text"},
+          "postcondition": {"$ref": "mapping.schema.json#/$defs/text"},
+          "outcome": {"enum": ["changed", "denied", "no_op"]},
+          "min_per_sequence": {"type": "integer", "minimum": 1},
+          "min_per_seed": {"type": "integer", "minimum": 1}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "maxLength": 120, "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)+(?![\\s\\S])"}
+  }
+}

@@ -130,7 +130,7 @@ def _load_mappings(paths):
             key = _identity(item)
             if key in mappings:
                 raise DocumentError(f"duplicate mapping for {key}")
-            mappings[key] = _review(item)
+            mappings[key] = item
     return list(mappings.values())
 
 
@@ -163,7 +163,12 @@ def _changes(previous, current):
 
 def build_inventory(paths, *, mappings=(), targets=(), baseline=None):
     """Build from explicitly named targets, mapping scope, or the project artifact directory."""
-    reviews = _load_mappings(mappings)
+    return inventory_from_reviews(paths, _load_mappings(mappings), targets, baseline)
+
+
+def inventory_from_reviews(paths, reviews, targets=(), baseline=None):
+    """Use the same mapping and artifact comparison for files and generated bindings."""
+    reviews = [_review(item) for item in reviews]
     selected = set(targets)
     if selected:
         reviews = [item for item in reviews if _contract(item["target"]) in selected]

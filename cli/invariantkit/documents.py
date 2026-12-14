@@ -69,7 +69,7 @@ def _validator(kind: str):
     Draft202012Validator.check_schema(schema)
     # Resolve shared target definitions from the wheel, never from a network location.
     registry = Registry()
-    if kind == "inventory":
+    if kind in {"inventory", "campaign"}:
         mapping = _resource("schemas", "mapping.schema.json")
         registry = registry.with_resource(mapping["$id"], Resource.from_contents(mapping))
     return Draft202012Validator(schema, registry=registry)
@@ -129,12 +129,21 @@ def _validate_result(row) -> None:
             raise DocumentError("unexpected selector evidence")
 
 
-def validate(kind: str, data) -> None:
+def validate_schema(kind: str, data) -> None:
     error = next(_validator(kind).iter_errors(data), None)
     if error is not None:
         path = ascii(list(error.absolute_path))[:160]
         raise DocumentError(f"invalid {kind} at {path} ({error.validator})")
 
+
+def validate(kind: str, data) -> None:
+    if kind == "campaign":
+        from .scaffold import campaign_documents
+
+        campaign_documents(data)
+        return
+
+    validate_schema(kind, data)
     if kind in {"plan", "evidence"}:
         from .evidence import validate_evidence, validate_plan
 
