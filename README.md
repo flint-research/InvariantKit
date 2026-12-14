@@ -1,6 +1,6 @@
 # InvariantKit
 
-Test Solidity contracts with reusable Foundry campaigns for ERC-20, ERC-721, ERC-1155 and ERC-4626. Run a trusted project from the CLI or review saved Forge JSON. Check coverage per seed and export Markdown, JSON or JUnit XML.
+Test Solidity contracts with reusable Foundry campaigns for ERC-20, ERC-721, ERC-1155 and ERC-4626, or define a campaign for your own contract. Run a trusted project from the CLI or review saved Forge JSON. Check coverage per seed and export Markdown, JSON or JUnit XML.
 
 ## Run the suite
 
@@ -40,6 +40,19 @@ invariantkit run --definitions catalog.json --policy coverage.json \
 ```
 
 Each seed gets a version 1.0 report and a companion in `out/reports/evidence/`. A missing transition on any seed fails the check. The original call and return policies still work on their own.
+
+## Add a custom application
+
+Describe the reviewed actions in `campaign.json` and write the expected behavior in a Solidity adapter. The [custom campaign guide](docs/custom-campaigns.md) walks through a new contract from scratch. Two standalone projects exercise [job escrow](examples/escrow/) and [reservation rules](examples/reservations/) with the same interface.
+
+```sh
+cd examples/escrow
+forge build
+invariantkit scaffold campaign.json --check
+bash ../../ci/check-custom.sh generated/Escrow
+```
+
+Use `invariantkit scaffold campaign.json` for a read-only preview. The generator verifies the compiled ABI and keeps your adapter separate from the generated tests and reporting files.
 
 ## Use your own Foundry tests
 
@@ -322,6 +335,6 @@ Each seed gets a suite and each property gets a test case. `run` adds a case nam
 
 ## Release on GitHub
 
-The workflow checks formatting, compares the compiled example ABIs against the reviewed inventory, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.5.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
+The workflow checks formatting, compares the compiled example ABIs against the reviewed inventory, runs the Foundry and CLI suites and checks generated bindings against the full suite. It displays the bundled properties in the job summary and uploads their normalized report and JUnit XML. A push of a tag matching the package version, such as `v1.6.0`, builds and publishes the wheel after verification. [Workflow](.github/workflows/ci.yml)
 
 For a new property, document its units and assumptions and add a local case that fails for the expected reason. Run both test suites before tagging a release. [Security reporting](SECURITY.md)
