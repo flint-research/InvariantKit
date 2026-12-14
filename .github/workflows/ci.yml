@@ -116,9 +116,45 @@ jobs:
             out/reports/invariantkit.json
             out/reports/invariantkit.xml
 
+  custom:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: escrow
+            campaign: Escrow
+          - project: reservations
+            campaign: Booking
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+      - uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+      - name: Install dependencies
+        run: |
+          forge soldeer install --config-location foundry
+          python -m pip install .
+      - name: Check generated bindings, run three seeds and recheck saved evidence
+        id: campaign
+        working-directory: examples/${{ matrix.project }}
+        run: bash ../../ci/check-custom.sh "generated/${{ matrix.campaign }}" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.campaign.outcome != 'skipped' }}
+        with:
+          name: custom-${{ matrix.project }}
+          path: examples/${{ matrix.project }}/out/reports/
+          if-no-files-found: warn
+
   release:
     if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
-    needs: verify
+    needs: [verify, custom]
     runs-on: ubuntu-latest
     permissions:
       contents: write
